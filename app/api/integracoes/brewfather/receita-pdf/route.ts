@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     if (arquivo.size > 12 * 1024 * 1024) return NextResponse.json({ error: "O arquivo deve ter no máximo 12 MB." }, { status: 413 });
     if (arquivo.type !== "application/pdf" && !arquivo.name.toLowerCase().endsWith(".pdf")) return NextResponse.json({ error: "Nesta primeira versão, envie um PDF gerado pelo Brewfather." }, { status: 415 });
     const receita = interpretarReceita(await extrairTextoPdf(await arquivo.arrayBuffer()));
-    if (!receita.ingredientes.length) return NextResponse.json({ error: "Não encontrei ingredientes nas seções Fermentáveis, Lúpulos, Diversos ou Levedura." }, { status: 422 });
+    if (!receita.ingredientes.length) return NextResponse.json({ error: "Não encontrei ingredientes nas seções Malts/Fermentáveis, Hops/Lúpulos, Miscs/Diversos ou Yeast/Levedura." }, { status: 422 });
     const itensCatalogo = await supabase.from("itens").select("nome,tipo,codigo_unidade,ativo").in("tipo", ["ingrediente", "embalagem"]).eq("ativo", true);
     if (itensCatalogo.error) return NextResponse.json({ error: "Não foi possível verificar os itens já cadastrados." }, { status: 502 });
     const catalogo = (itensCatalogo.data ?? []) as Array<{ nome: string; tipo: string; codigo_unidade: string; ativo: boolean }>;

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "verify:nfe": "node --experimental-strip-types scripts/verify-nfe-parser.mjs"
+    "verify:nfe": "node --experimental-strip-types scripts/verify-nfe-parser.mjs",
+    "verify:recipe-pdf": "node --experimental-strip-types scripts/verify-brewfather-recipe-pdf.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

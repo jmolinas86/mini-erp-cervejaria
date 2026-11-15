@@ -76,24 +76,45 @@ function limparNome(nome: string) {
   return nome
     .replace(/\s+\d+(?:[.,]\d+)?\s*EBC.*$/i, "")
     .replace(/\s+\([\d.,]+%\).*$/, "")
+    .replace(/\s+(?:Grain|Grão)\s*$/i, "")
     .replace(/\s+-\s*$/, "")
     .trim();
+}
+
+type SecaoIngredientes = "fermentaveis" | "lupulos" | "diversos" | "levedura";
+
+function identificarSecao(linha: string): SecaoIngredientes | null {
+  if (/^(?:Fermentáveis|Fermentaveis|Malts?)(?:\s*\(|$)/i.test(linha)) return "fermentaveis";
+  if (/^(?:Lúpulos|Lupulos|Hops?)(?:\s*\(|$)/i.test(linha)) return "lupulos";
+  if (/^(?:Diversos|Miscs?)(?:\s*\(|$)/i.test(linha)) return "diversos";
+  if (/^(?:Leveduras?|Yeasts?)(?:\s*\(|$)/i.test(linha)) return "levedura";
+  return null;
+}
+
+function partesDaLinha(linha: string) {
+  return linha.split(/\s+(?:—|–|-)\s+/).map((parte) => parte.trim()).filter(Boolean);
+}
+
+function quantidadeDaParte(parte: string) {
+  const encontrado = parte.match(/^([\d.,]+)\s*(kg|g|ml|l|pct|pkg|pack|un)(?:\s+\([^)]*\))?$/i);
+  if (!encontrado) return null;
+  const unidadeBruta = encontrado[2].toLocaleLowerCase();
+  const unidade = ["pkg", "pack"].includes(unidadeBruta) ? "pct" : unidadeBruta;
+  return { quantidade: numero(encontrado[1]), unidade };
 }
 
 function extrairLinhas(texto: string) {
   const linhas = linhasComTexto(texto);
   const resultado: string[] = [];
-  let linhaAtual = "";
+  let secao: SecaoIngredientes | null = null;
   for (const linha of linhas) {
-    if (/^(Generated|www\.brewfather|Autor:|Tipo:|IBU|BU\/GU|Cor\s*:|Carbonata|Densidade|Volume|Água|Temp\.|Tempo de Fervura|Eficiência|Perfil|Medidas|Relação SO\/CL|pH da Mostura)/i.test(linha)) continue;
-    if (/^(Fermentáveis|Lúpulos|Diversos|Levedura)\b/i.test(linha)) {
-      if (linhaAtual) resultado.push(linhaAtual);
-      linhaAtual = linha;
+    const novaSecao = identificarSecao(linha);
+    if (novaSecao) {
+      secao = novaSecao;
       resultado.push(linha);
-      linhaAtual = "";
       continue;
     }
-    if (/^(Mostura|Lavagem)\s+-\s+[\d.,]+\s*(?:g|kg|ml|l)\s*-/i.test(linha) || /^\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l|pct|pkg|un)\s+-/i.test(linha) || /-\s+\d+(?:[.,]\d+)?\s*(?:g|kg)\s+-/i.test(linha)) {
+    if (secao && partesDaLinha(linha).some((parte) => quantidadeDaParte(parte))) {
       resultado.push(linha);
     }
   }
@@ -102,39 +123,39 @@ function extrairLinhas(texto: string) {
 
 function parseIngredientes(linhas: string[]) {
   const ingredientes: IngredienteImportado[] = [];
-  let secao: "fermentaveis" | "lupulos" | "diversos" | "levedura" | null = null;
+  let secao: SecaoIngredientes | null = null;
   for (const linha of linhas) {
-    if (/^Fermentáveis\b/i.test(linha)) { secao = "fermentaveis"; continue; }
-    if (/^Lúpulos\b/i.test(linha)) { secao = "lupulos"; continue; }
-    if (/^Diversos\b/i.test(linha)) { secao = "diversos"; continue; }
-    if (/^Levedura\b/i.test(linha)) { secao = "levedura"; continue; }
+    const novaSecao = identificarSecao(linha);
+    if (novaSecao) { secao = novaSecao; continue; }
+
+    const partes = partesDaLinha(linha);
+    const indiceQuantidade = partes.findIndex((parte) => quantidadeDaParte(parte));
+    const quantidade = indiceQuantidade >= 0 ? quantidadeDaParte(partes[indiceQuantidade]) : null;
+    if (!quantidade) continue;
 
     if (secao === "fermentaveis") {
-      const encontrado = linha.match(/^([\d.,]+)\s*(kg|g|ml|l)\s*-\s*(.+)$/i);
-      if (!encontrado) continue;
-      ingredientes.push({ nome: limparNome(encontrado[3]), grupo: "Malte", codigoGrupo: "MAL", quantidade: numero(encontrado[1]), unidade: encontrado[2].toLowerCase(), etapa: "mostura", observacoes: null });
+      const nome = limparNome(partes[indiceQuantidade + 1] ?? "");
+      ingredientes.push({ nome, grupo: "Malte", codigoGrupo: "MAL", quantidade: quantidade.quantidade, unidade: quantidade.unidade, etapa: "mostura", observacoes: null });
       continue;
     }
 
     if (secao === "lupulos") {
-      const encontrado = linha.match(/-\s*([\d.,]+)\s*(g|kg)\s*-\s*(.+?)\s*-\s*[\d.,]+\s*%/i);
-      if (!encontrado) continue;
-      const nome = limparNome(encontrado[3]);
-      ingredientes.push({ nome, grupo: "Lúpulo", codigoGrupo: "LUP", quantidade: numero(encontrado[1]), unidade: encontrado[2].toLowerCase(), etapa: "fervura", observacoes: linha.split(" - ")[0] || null });
+      const nome = limparNome(partes[indiceQuantidade + 1] ?? "").replace(/\s+\d+(?:[.,]\d+)?%\s*$/, "").trim();
+      const processo = partes.filter((_, indice) => indice !== indiceQuantidade && indice !== indiceQuantidade + 1).join(" · ") || null;
+      ingredientes.push({ nome, grupo: "Lúpulo", codigoGrupo: "LUP", quantidade: quantidade.quantidade, unidade: quantidade.unidade, etapa: "fervura", observacoes: processo });
       continue;
     }
 
     if (secao === "diversos") {
-      const encontrado = linha.match(/^(Mostura|Lavagem)\s*-\s*([\d.,]+)\s*(g|kg|ml|l)\s*-\s*(.+)$/i);
-      if (!encontrado) continue;
-      ingredientes.push({ nome: limparNome(encontrado[4]), grupo: "Diversos", codigoGrupo: "DIV", quantidade: numero(encontrado[2]), unidade: encontrado[3].toLowerCase(), etapa: "mostura", observacoes: encontrado[1] });
+      const nome = limparNome(partes[indiceQuantidade + 1] ?? "");
+      const aplicacao = partes[indiceQuantidade === 0 ? 2 : 0] ?? null;
+      ingredientes.push({ nome, grupo: "Diversos", codigoGrupo: "DIV", quantidade: quantidade.quantidade, unidade: quantidade.unidade, etapa: "mostura", observacoes: aplicacao });
       continue;
     }
 
     if (secao === "levedura") {
-      const encontrado = linha.match(/^([\d.,]+)\s*(pct|pkg|un|g|kg)\s*-\s*(.+)$/i);
-      if (!encontrado) continue;
-      ingredientes.push({ nome: limparNome(encontrado[3]), grupo: "Levedura", codigoGrupo: "LEV", quantidade: numero(encontrado[1]), unidade: encontrado[2].toLowerCase() === "pkg" ? "pct" : encontrado[2].toLowerCase(), etapa: "fermentacao", observacoes: null });
+      const nome = limparNome(partes[indiceQuantidade + 1] ?? "").replace(/\s+\d+(?:[.,]\d+)?%\s*$/, "").trim();
+      ingredientes.push({ nome, grupo: "Levedura", codigoGrupo: "LEV", quantidade: quantidade.quantidade, unidade: quantidade.unidade, etapa: "fermentacao", observacoes: null });
     }
   }
   return ingredientes.filter((item) => item.nome && item.quantidade > 0);
@@ -165,7 +186,7 @@ export function consolidarIngredientes(ingredientes: IngredienteImportado[]) {
 
     const quantidadeAtual = atual.unidade === "kg" ? atual.quantidade * 1000 : atual.quantidade;
     const quantidadeNova = ingrediente.unidade === "kg" ? ingrediente.quantidade * 1000 : ingrediente.quantidade;
-    atual.quantidade = quantidadeAtual + quantidadeNova;
+    atual.quantidade = Math.round((quantidadeAtual + quantidadeNova) * 1_000_000_000) / 1_000_000_000;
     if (eLupulo && unidadeMassa) atual.unidade = "g";
     atual.observacoes = [atual.observacoes, ingrediente.observacoes].filter(Boolean).join(" · ") || null;
     atual.itemExistente = Boolean(atual.itemExistente && ingrediente.itemExistente);
@@ -181,14 +202,21 @@ export async function extrairTextoPdf(buffer: ArrayBuffer) {
 
 export function interpretarReceita(texto: string): ReceitaImportada {
   const linhas = linhasComTexto(texto);
-  const tituloComAbv = linhas.find((linha) => /\s-\s*[\d.,]+%\s*$/.test(linha)) ?? "";
-  const titulo = tituloComAbv.replace(/\s-\s*[\d.,]+%\s*$/, "").trim() || "Receita importada do Brewfather";
-  const volumeLinha = linhas.find((linha) => /Volume do Lote/i.test(linha));
-  const volume = volumeLinha ? numeroDecimal(volumeLinha.match(/Volume do Lote\s*:?\s*([\d.,]+)\s*L/i)?.[1] ?? "0") : 0;
-  const og = numeroDecimal(linhas.find((linha) => /Densidade Original/i.test(linha))?.match(/:\s*([\d.,]+)/)?.[1] ?? "0") || null;
-  const fg = numeroDecimal(linhas.find((linha) => /Densidade Final/i.test(linha))?.match(/:\s*([\d.,]+)/)?.[1] ?? "0") || null;
-  const ibu = numeroDecimal(linhas.find((linha) => /^IBU\b/i.test(linha))?.match(/:\s*([\d.,]+)/)?.[1] ?? "0") || null;
-  const abv = numeroDecimal(tituloComAbv.match(/([\d.,]+)%/)?.[1] ?? "0") || null;
+  const textoLinear = linhas.join("\n");
+  const indiceTituloLegado = linhas.findIndex((linha) => /\s-\s*[\d.,]+%\s*$/.test(linha));
+  const indiceAbvModerno = linhas.findIndex((linha) => /^[\d.,]+%\s*ABV$/i.test(linha));
+  const tituloLegado = indiceTituloLegado >= 0 ? linhas[indiceTituloLegado] : "";
+  const titulo = tituloLegado
+    ? tituloLegado.replace(/\s-\s*[\d.,]+%\s*$/, "").trim()
+    : indiceAbvModerno >= 2 ? linhas[indiceAbvModerno - 2] : "Receita importada do Brewfather";
+  const estilo = tituloLegado
+    ? linhas[indiceTituloLegado + 1] ?? null
+    : indiceAbvModerno >= 1 ? linhas[indiceAbvModerno - 1] : null;
+  const volume = numeroDecimal(textoLinear.match(/(?:Volume do Lote|Batch Volume)\s*:?\s*([\d.,]+)\s*L/i)?.[1] ?? "0");
+  const og = numeroDecimal(textoLinear.match(/(?:Densidade Original|Original Gravity)\s*:?\s*([\d.,]+)/i)?.[1] ?? "0") || null;
+  const fg = numeroDecimal(textoLinear.match(/(?:Densidade Final|Final Gravity)\s*:?\s*([\d.,]+)/i)?.[1] ?? "0") || null;
+  const ibu = numeroDecimal(textoLinear.match(/(?:^|\n)IBU\s*:?\s*([\d.,]+)/i)?.[1] ?? "0") || null;
+  const abv = numeroDecimal((tituloLegado || linhas[indiceAbvModerno] || "").match(/([\d.,]+)%/)?.[1] ?? "0") || null;
   const ingredientes = consolidarIngredientes(parseIngredientes(extrairLinhas(texto)));
-  return { nome: titulo, estilo: null, volumeLitros: volume, og, fg, abv, ibu, ingredientes };
+  return { nome: titulo || "Receita importada do Brewfather", estilo: estilo?.trim() || null, volumeLitros: volume, og, fg, abv, ibu, ingredientes };
 }

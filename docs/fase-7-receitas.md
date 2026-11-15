@@ -21,6 +21,9 @@ Concluída no código. A validação histórica completa acontece junto com a Fa
 - Interface responsiva seguindo o tema visual do ERP.
 - Verificação de disponibilidade dos insumos e embalagens no estoque.
 - Lista de compras automática para os itens faltantes da receita.
+- Importação de PDFs do Brewfather nos layouts legado e atual, em português ou inglês.
+- Leitura de nome, estilo, volume, OG, FG, ABV e IBU diretamente do PDF.
+- Consolidação das adições repetidas de lúpulos e sais antes de salvar no ERP.
 
 ## Regras aplicadas
 
