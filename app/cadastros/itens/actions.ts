@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { converterCustoUnitario, converterQuantidadeUnidade, fatorQuantidadeEntreUnidades, type UnidadeConversao } from "@/lib/unit-conversion";
 
 const tiposPermitidos = new Set(["ingrediente", "embalagem", "produto_acabado"]);
 const tiposImagemPermitidos = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -70,9 +71,13 @@ async function dadosItem(supabase: Awaited<ReturnType<typeof createClient>>, for
     feedback("Preencha nome, código do item, grupo, unidade e valores válidos.", true);
   }
 
-  const { data: grupo, error: erroGrupo } = await supabase.from("grupos_itens").select("codigo,nome,codigo_categoria").eq("codigo", codigoGrupo).eq("ativo", true).maybeSingle();
+  const [{ data: grupo, error: erroGrupo }, { data: unidade, error: erroUnidade }] = await Promise.all([
+    supabase.from("grupos_itens").select("codigo,nome,codigo_categoria").eq("codigo", codigoGrupo).eq("ativo", true).maybeSingle(),
+    supabase.from("unidades").select("codigo").eq("codigo", codigoUnidade).maybeSingle()
+  ]);
   const categoriaEsperada = tipo === "ingrediente" ? "ING" : tipo === "embalagem" ? "EMB" : "PA";
   if (erroGrupo || !grupo || grupo.codigo_categoria !== categoriaEsperada) feedback("Selecione um grupo compatível com o tipo do item.", true);
+  if (erroUnidade || !unidade) feedback("Selecione uma unidade de medida válida.", true);
 
   return { nome, tipo, codigo_item: codigoItem, codigo_grupo: codigoGrupo, categoria: grupo.nome, codigo_unidade: codigoUnidade, estoque_minimo: estoqueMinimo, custo_referencia: custoReferencia, observacoes: texto(formData, "observacoes") || null };
 }
@@ -99,17 +104,66 @@ export async function editarItem(formData: FormData) {
   const id = texto(formData, "id");
   if (!isUuid(id)) feedback("Item inválido.", true);
   const supabase = await autenticado();
-  const dados = await dadosItem(supabase, formData);
-  const { data: atual, error: erroAtual } = await supabase.from("itens").select("codigo_item,imagem_url").eq("id", id).maybeSingle();
+  let dados = await dadosItem(supabase, formData);
+  const { data: atual, error: erroAtual } = await supabase
+    .from("itens")
+    .select("codigo_item,imagem_url,codigo_unidade,estoque_minimo,custo_referencia")
+    .eq("id", id)
+    .maybeSingle();
   if (erroAtual || !atual || atual.codigo_item !== dados.codigo_item) feedback("O código do item é uma referência fixa e não pode ser alterado.", true);
+
+  if (atual.codigo_unidade !== dados.codigo_unidade) {
+    const { data: unidades, error: erroUnidades } = await supabase
+      .from("unidades")
+      .select("codigo,tipo,unidade_base,fator_para_base")
+      .in("codigo", [atual.codigo_unidade, dados.codigo_unidade]);
+    const origem = unidades?.find((unidade) => unidade.codigo === atual.codigo_unidade) as UnidadeConversao | undefined;
+    const destino = unidades?.find((unidade) => unidade.codigo === dados.codigo_unidade) as UnidadeConversao | undefined;
+    const fator = origem && destino ? fatorQuantidadeEntreUnidades(origem, destino) : null;
+    if (erroUnidades || !origem || !destino || fator === null) feedback("A nova unidade não é compatível com a unidade atual do item.", true);
+
+    const minimoAtual = Number(atual.estoque_minimo);
+    const custoAtual = atual.custo_referencia === null ? null : Number(atual.custo_referencia);
+    const minimoNaoConvertido = Math.abs(dados.estoque_minimo - minimoAtual) < 0.0000001;
+    const custoNaoConvertido = custoAtual !== null
+      && dados.custo_referencia !== null
+      && Math.abs(dados.custo_referencia - custoAtual) < 0.0000001;
+
+    dados = {
+      ...dados,
+      estoque_minimo: minimoNaoConvertido
+        ? converterQuantidadeUnidade(minimoAtual, origem, destino) ?? dados.estoque_minimo
+        : dados.estoque_minimo,
+      custo_referencia: custoNaoConvertido
+        ? converterCustoUnitario(custoAtual, origem, destino)
+        : dados.custo_referencia
+    };
+  }
+
   const arquivo = arquivoImagem(formData);
   const imagemUrl = arquivo ? await enviarImagem(supabase, id, arquivo) : atual.imagem_url;
   if (arquivo && !imagemUrl) feedback("Não foi possível atualizar a imagem do item.", true);
-  const { error } = await supabase.from("itens").update({ ...dados, imagem_url: imagemUrl }).eq("id", id);
-  if (error) feedback("Não foi possível atualizar o item. Confira os dados informados.", true);
-  await supabase.from("lotes_itens").update({ codigo_grupo: dados.codigo_grupo }).eq("id_item", id);
-  await supabase.from("movimentacoes_estoque").update({ codigo_grupo: dados.codigo_grupo }).eq("id_item", id);
-  feedback("Item atualizado com sucesso.");
+  const { data: resultado, error } = await supabase.rpc("atualizar_item_com_conversao", {
+    p_id_item: id,
+    p_nome: dados.nome,
+    p_tipo: dados.tipo,
+    p_codigo_grupo: dados.codigo_grupo,
+    p_codigo_unidade: dados.codigo_unidade,
+    p_estoque_minimo: dados.estoque_minimo,
+    p_custo_referencia: dados.custo_referencia,
+    p_observacoes: dados.observacoes,
+    p_imagem_url: imagemUrl
+  });
+  if (error) {
+    const codigosEsperados = new Set(["22023", "23505", "42501", "P0002"]);
+    feedback(codigosEsperados.has(error.code ?? "") ? error.message : "Não foi possível atualizar o item. Nenhum valor de estoque foi alterado.", true);
+  }
+  const unidadeAnterior = typeof resultado === "object" && resultado && "unidade_anterior" in resultado
+    ? String(resultado.unidade_anterior)
+    : atual.codigo_unidade;
+  feedback(unidadeAnterior === dados.codigo_unidade
+    ? "Item atualizado com sucesso."
+    : `Item atualizado e valores convertidos de ${unidadeAnterior} para ${dados.codigo_unidade}.`);
 }
 
 export async function alternarItem(formData: FormData) {

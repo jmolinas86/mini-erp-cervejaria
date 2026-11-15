@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app-shell";
-import { alternarItem, criarItem, editarItem } from "./actions";
+import { ItemEditForm } from "@/components/item-edit-form";
+import { alternarItem, criarItem } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ type Item = {
   ativo: boolean;
 };
 
-type Unidade = { codigo: string; nome: string; casas_decimais: number };
+type Unidade = { codigo: string; nome: string; casas_decimais: number; tipo: string; unidade_base: string; fator_para_base: number | string };
 type Grupo = { codigo: string; nome: string; codigo_categoria: string };
 
 const tipoLabel: Record<Item["tipo"], string> = {
@@ -46,22 +47,6 @@ function FormularioNovoItem({ listaGrupos, listaUnidades, categoriaGrupo, proxim
     <label className="form-field form-field-wide"><span>Imagem do item</span><input name="imagem" type="file" accept="image/jpeg,image/png,image/webp,image/gif" /><small>Opcional · JPG, PNG, WEBP ou GIF até 5 MB.</small></label>
     <label className="form-field form-field-wide"><span>Observações</span><textarea name="observacoes" rows={2} placeholder="Informações úteis para o uso do item" /></label>
     <div className="form-actions form-field-wide"><button className="button primary" type="submit">Salvar item</button><Link className="button secondary" href={fecharHref}>Cancelar</Link></div>
-  </form>;
-}
-
-function FormularioEdicaoItem({ item, listaGrupos, listaUnidades, categoriaGrupo, fecharHref }: { item: Item; listaGrupos: Grupo[]; listaUnidades: Unidade[]; categoriaGrupo: Map<string, string>; fecharHref: string }) {
-  return <form className="form-grid item-edit-form" action={editarItem} encType="multipart/form-data">
-    <input type="hidden" name="id" value={item.id} />
-    <label className="form-field"><span>Código do item</span><input name="codigo_item" defaultValue={item.codigo_item} readOnly /></label>
-    <label className="form-field"><span>Nome</span><input name="nome" defaultValue={item.nome} required /></label>
-    <label className="form-field"><span>Tipo</span><select name="tipo" defaultValue={item.tipo}>{Object.entries(tipoLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    <label className="form-field"><span>Grupo</span><select name="codigo_grupo" defaultValue={item.codigo_grupo}>{listaGrupos.map((grupo) => <option value={grupo.codigo} key={grupo.codigo}>{grupo.codigo} · {grupo.nome} ({categoriaGrupo.get(grupo.codigo_categoria) ?? grupo.codigo_categoria})</option>)}</select></label>
-    <label className="form-field"><span>Unidade</span><select name="codigo_unidade" defaultValue={item.codigo_unidade}>{listaUnidades.map((unidade) => <option key={unidade.codigo} value={unidade.codigo}>{unidade.codigo} · {unidade.nome}</option>)}</select></label>
-    <label className="form-field"><span>Estoque mínimo</span><input name="estoque_minimo" type="number" min="0" step="0.001" defaultValue={valor(item.estoque_minimo)} required /></label>
-    <label className="form-field"><span>Custo referência</span><input name="custo_referencia" type="number" min="0" step="0.0001" defaultValue={valor(item.custo_referencia)} /></label>
-    <label className="form-field form-field-wide"><span>Substituir imagem</span><input name="imagem" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />{item.imagem_url ? <img className="item-edit-preview" src={item.imagem_url} alt={`Imagem atual de ${item.nome}`} /> : <small>Nenhuma imagem cadastrada.</small>}</label>
-    <label className="form-field form-field-wide"><span>Observações</span><textarea name="observacoes" rows={2} defaultValue={item.observacoes ?? ""} /></label>
-    <div className="form-actions form-field-wide"><button className="button primary" type="submit">Salvar alterações</button><Link className="button secondary" href={fecharHref}>Cancelar</Link></div>
   </form>;
 }
 
@@ -90,7 +75,7 @@ export default async function ItensPage({
 
   const [{ data: itens, error: erroItens }, { data: unidades, error: erroUnidades }, { data: grupos, error: erroGrupos }] = await Promise.all([
     itensQuery,
-    supabase.from("unidades").select("codigo,nome,casas_decimais").order("codigo"),
+    supabase.from("unidades").select("codigo,nome,casas_decimais,tipo,unidade_base,fator_para_base").order("codigo"),
     supabase.from("grupos_itens").select("codigo,nome,codigo_categoria").eq("ativo", true).order("nome")
   ]);
 
@@ -99,6 +84,7 @@ export default async function ItensPage({
   const listaGrupos = (grupos ?? []) as Grupo[];
   const erro = erroItens?.message ?? erroUnidades?.message ?? erroGrupos?.message;
   const categoriaGrupo = new Map([["ING", "Ingredientes"], ["EMB", "Embalagens"], ["PA", "Produtos acabados"]]);
+  const gruposEdicao = listaGrupos.map((grupo) => ({ ...grupo, categoria_label: categoriaGrupo.get(grupo.codigo_categoria) ?? grupo.codigo_categoria }));
   const maiorCodigoItem = listaItens.reduce((maior, item) => {
     const codigo = Number(item.codigo_item);
     return Number.isInteger(codigo) && codigo > maior ? codigo : maior;
@@ -127,7 +113,7 @@ export default async function ItensPage({
         {params.message ? <p className="form-message success">{params.message}</p> : null}
         {erro ? <p className="form-message error">Não foi possível carregar os dados do cadastro.</p> : null}
 
-        {itemEditando ? <div className="item-modal-backdrop"><section className="item-edit-modal" role="dialog" aria-modal="true" aria-labelledby="editar-item-titulo"><div className="item-modal-header"><div><p className="eyebrow">Catálogo de itens</p><h2 id="editar-item-titulo">Editar item</h2><p className="intro">Atualize os dados de {itemEditando.nome}.</p></div><Link className="item-modal-close" href={fecharEditarHref} aria-label="Fechar edição">×</Link></div><FormularioEdicaoItem item={itemEditando} listaGrupos={listaGrupos} listaUnidades={listaUnidades} categoriaGrupo={categoriaGrupo} fecharHref={fecharEditarHref} /></section></div> : null}
+        {itemEditando ? <div className="item-modal-backdrop"><section className="item-edit-modal" role="dialog" aria-modal="true" aria-labelledby="editar-item-titulo"><div className="item-modal-header"><div><p className="eyebrow">Catálogo de itens</p><h2 id="editar-item-titulo">Editar item</h2><p className="intro">Atualize os dados de {itemEditando.nome}.</p></div><Link className="item-modal-close" href={fecharEditarHref} aria-label="Fechar edição">×</Link></div><ItemEditForm item={itemEditando} grupos={gruposEdicao} unidades={listaUnidades} fecharHref={fecharEditarHref} /></section></div> : null}
         {params.novo === "1" ? <div className="item-modal-backdrop"><section className="item-edit-modal item-create-modal" role="dialog" aria-modal="true" aria-labelledby="novo-item-titulo"><div className="item-modal-header"><div><p className="eyebrow">Catálogo de itens</p><h2 id="novo-item-titulo">Cadastrar novo item</h2><p className="intro">Inclua um insumo, embalagem ou produto acabado.</p></div><Link className="item-modal-close" href={fecharEditarHref} aria-label="Fechar cadastro">×</Link></div><FormularioNovoItem listaGrupos={listaGrupos} listaUnidades={listaUnidades} categoriaGrupo={categoriaGrupo} proximoCodigoItem={proximoCodigoItem} fecharHref={fecharEditarHref} /></section></div> : null}
 
         <section className="panel-card">
