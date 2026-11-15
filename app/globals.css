@@ -3708,6 +3708,28 @@ td,
 .invoice-file-meta strong { color: #293f50; font-size: 0.68rem; }
 .invoice-file-meta code { overflow-wrap: anywhere; font-family: inherit; }
 .invoice-file-meta span:last-child { flex: 1; }
+.invoice-note-actions { display: flex; align-items: center; gap: 9px; margin-left: auto; }
+.invoice-delete-form { margin: 0; }
+.invoice-delete-button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #e2b8b8;
+  border-radius: 7px;
+  padding: 8px 11px;
+  background: #fff;
+  color: #a73a3a;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+.invoice-delete-button img { width: 17px; height: 17px; object-fit: contain; opacity: 0.82; }
+.invoice-delete-button:hover { border-color: #c95c5c; background: #fff3f3; }
+.invoice-delete-button:hover img { opacity: 1; }
+.invoice-delete-button:disabled { cursor: wait; opacity: 0.6; }
 .invoice-items-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
 .invoice-items-table th { padding: 8px 10px; background: #edf2f4; color: #617383; text-align: left; }
 .invoice-items-table td { padding: 9px 10px; border-bottom: 1px solid #e4eaed; color: #526779; }
@@ -3738,6 +3760,8 @@ td,
   .invoice-row > summary > span:nth-child(5) { display: none; }
   .invoice-row-details { padding-left: 18px; }
   .invoice-file-meta { flex-direction: column; gap: 9px; }
+  .invoice-note-actions { width: 100%; margin-left: 0; }
+  .invoice-note-actions .button { flex: 1; text-align: center; }
 }
 
 /* Conferência de notas de entrada */

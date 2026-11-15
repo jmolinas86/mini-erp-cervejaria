@@ -227,3 +227,67 @@ export async function importarXmlNfe(formData: FormData) {
   revalidatePath("/estoque/notas");
   resposta("XML importado. Confira os dados antes de lançar a entrada no estoque.", false, idNota ?? undefined);
 }
+
+export async function excluirNotaEntrada(formData: FormData) {
+  const { supabase } = await autenticado();
+  const idNota = String(formData.get("id_nota") ?? "").trim();
+
+  if (!isUuid(idNota)) {
+    resposta("A nota selecionada é inválida.", true);
+  }
+
+  const { data: nota, error: erroNota } = await supabase
+    .from("notas_entrada")
+    .select("id,status,arquivo_caminho")
+    .eq("id", idNota)
+    .maybeSingle();
+
+  if (erroNota) {
+    resposta("Não foi possível consultar a nota para exclusão.", true);
+  }
+  if (!nota) {
+    resposta("A nota já foi excluída ou não está mais disponível.", true);
+  }
+  if (!new Set(["rascunho", "em_conferencia"]).has(nota.status)) {
+    resposta("Somente notas ainda não confirmadas podem ser excluídas.", true);
+  }
+
+  const { count: movimentos, error: erroMovimentos } = await supabase
+    .from("itens_notas_entrada")
+    .select("id", { count: "exact", head: true })
+    .eq("id_nota_entrada", idNota)
+    .not("id_movimentacao_estoque", "is", null);
+
+  if (erroMovimentos) {
+    resposta("Não foi possível validar se a nota já movimentou o estoque.", true);
+  }
+  if ((movimentos ?? 0) > 0) {
+    resposta("Esta nota já possui movimentações de estoque e não pode ser excluída.", true);
+  }
+
+  const { data: excluida, error: erroExclusao } = await supabase
+    .from("notas_entrada")
+    .delete()
+    .eq("id", idNota)
+    .eq("status", nota.status)
+    .select("id")
+    .maybeSingle();
+
+  if (erroExclusao || !excluida) {
+    resposta("A nota mudou enquanto era excluída. Atualize a página e tente novamente.", true);
+  }
+
+  if (nota.arquivo_caminho) {
+    const { error: erroArquivo } = await supabase.storage
+      .from(BUCKET_NOTAS)
+      .remove([nota.arquivo_caminho]);
+
+    if (erroArquivo) {
+      revalidatePath("/estoque/notas");
+      resposta("A nota e seus itens foram excluídos, mas o XML original não pôde ser removido do armazenamento.", true);
+    }
+  }
+
+  revalidatePath("/estoque/notas");
+  resposta("Nota fiscal, itens importados e XML original excluídos.");
+}

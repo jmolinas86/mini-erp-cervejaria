@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
+import { InvoiceDeleteButton } from "@/components/invoice-delete-button";
 import { decodificarEntidadesXmlBasicas } from "@/lib/nfe/xml";
 import { createClient } from "@/lib/supabase/server";
 import { importarXmlNfe } from "./actions";
@@ -164,7 +165,16 @@ export default async function NotasEntradaPage({
                       <span><strong>Arquivo original</strong>{nota.arquivo_nome ?? "—"}</span>
                       <span><strong>Importado em</strong>{data(nota.criado_em)}</span>
                       <span><strong>Chave de acesso</strong><code>{nota.chave_acesso ?? "—"}</code></span>
-                      <Link className="button primary" href={`/estoque/notas/${nota.id}`}>Conferir nota →</Link>
+                      <div className="invoice-note-actions">
+                        <Link className="button primary" href={`/estoque/notas/${nota.id}`}>Conferir nota →</Link>
+                        {nota.status === "rascunho" || nota.status === "em_conferencia" ? (
+                          <InvoiceDeleteButton
+                            id={nota.id}
+                            numero={nota.numero_documento}
+                            fornecedor={nota.fornecedor_razao_social ? decodificarEntidadesXmlBasicas(nota.fornecedor_razao_social) : null}
+                          />
+                        ) : null}
+                      </div>
                     </div>
                     <div className="table-wrap">
                       <table className="invoice-items-table">
