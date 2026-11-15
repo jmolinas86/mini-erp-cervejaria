@@ -381,3 +381,75 @@ export async function criarItemDaNota(formData: FormData) {
     idItemNota
   );
 }
+
+export async function confirmarEntradaNota(formData: FormData) {
+  const idNota = texto(formData, "id_nota");
+  if (!isUuid(idNota)) retorno(idNota || "invalida", "Nota inválida.", true);
+
+  const { supabase, criadoPor } = await autenticado(idNota);
+  const nota = await buscarNotaEmConferencia(supabase, idNota);
+  if (!nota) retorno(idNota, "A nota não está disponível para confirmação.", true);
+  if (!nota.id_fornecedor) retorno(idNota, "Vincule o fornecedor antes de confirmar a entrada.", true);
+
+  const { data: linhas, error: erroLinhas } = await supabase
+    .from("itens_notas_entrada")
+    .select("id,numero_item,id_item,codigo_unidade_destino,quantidade_convertida,custo_unitario_convertido,ignorado")
+    .eq("id_nota_entrada", idNota)
+    .order("numero_item");
+
+  if (erroLinhas || !linhas?.length) retorno(idNota, "Não foi possível carregar os itens da nota.", true);
+  const linhasEstoque = linhas.filter((linha) => !linha.ignorado);
+  const pendente = linhasEstoque.find((linha) => (
+    !linha.id_item
+    || !linha.codigo_unidade_destino
+    || Number(linha.quantidade_convertida) <= 0
+    || linha.custo_unitario_convertido === null
+    || Number(linha.custo_unitario_convertido) < 0
+  ));
+  if (pendente) retorno(idNota, `Resolva o item ${pendente.numero_item} antes de confirmar a entrada.`, true, pendente.id);
+
+  const lotes = linhasEstoque.map((linha) => {
+    const codigoLote = texto(formData, `codigo_lote_${linha.id}`);
+    const validade = texto(formData, `validade_${linha.id}`);
+    if (!codigoLote || codigoLote.length > 80) {
+      retorno(idNota, `Informe um código de lote válido para o item ${linha.numero_item}.`, true, linha.id);
+    }
+    if (validade && !/^\d{4}-\d{2}-\d{2}$/.test(validade)) {
+      retorno(idNota, `Informe uma validade válida para o item ${linha.numero_item}.`, true, linha.id);
+    }
+    return { id_item_nota: linha.id, codigo_lote: codigoLote, validade: validade || null };
+  });
+
+  const chavesLotes = new Set<string>();
+  for (const [index, lote] of lotes.entries()) {
+    const idItem = linhasEstoque[index]?.id_item ?? "";
+    const chave = `${idItem}:${lote.codigo_lote.toLocaleLowerCase()}`;
+    if (chavesLotes.has(chave)) {
+      retorno(idNota, `O lote ${lote.codigo_lote} foi repetido para o mesmo item.`, true, lote.id_item_nota);
+    }
+    chavesLotes.add(chave);
+  }
+
+  const { data: resultado, error } = await supabase.rpc("confirmar_nota_entrada", {
+    p_id_nota: idNota,
+    p_lotes: lotes,
+    p_usuario: criadoPor
+  });
+
+  if (error) {
+    const codigosEsperados = new Set(["22023", "23505", "40001", "42501", "P0002"]);
+    retorno(
+      idNota,
+      codigosEsperados.has(error.code ?? "") ? error.message : "Não foi possível confirmar a entrada. Nenhum saldo foi alterado.",
+      true
+    );
+  }
+
+  const total = typeof resultado === "object" && resultado && "lotes_criados" in resultado
+    ? Number(resultado.lotes_criados)
+    : lotes.length;
+  revalidatePath("/estoque");
+  revalidatePath("/estoque/notas");
+  revalidatePath(`/estoque/notas/${idNota}`);
+  retorno(idNota, `Entrada confirmada: ${total} ${total === 1 ? "lote criado" : "lotes criados"} e estoque atualizado.`);
+}

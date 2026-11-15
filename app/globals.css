@@ -3879,7 +3879,34 @@ td,
 .invoice-phase4-card p { margin: 4px 0 0; color: #6c7e8d; font-size: 0.71rem; }
 .invoice-phase4-card.ready { border-color: #aad9bf; background: #f5fcf8; }
 .invoice-phase4-card.ready > span { background: #d7f3e5; color: #087451; }
+.invoice-phase4-card.confirmed { border-color: #91d0ad; background: #eefaf3; }
+.invoice-phase4-card.confirmed > span { background: #c9efd9; color: #087451; }
 .invoice-phase4-card button:disabled { cursor: not-allowed; opacity: 0.55; }
+.invoice-confirmation-card { display: block; }
+.invoice-confirmation-card > form { width: 100%; }
+.invoice-confirmation-heading { display: flex; align-items: center; gap: 13px; }
+.invoice-confirmation-heading > span { display: grid; flex: 0 0 40px; height: 40px; place-items: center; border-radius: 50%; background: #d7f3e5; color: #087451; font-weight: 900; }
+.invoice-confirmation-heading h2 { margin: 0; color: #243b4c; font-size: 0.95rem; }
+.invoice-confirmation-heading p { margin: 4px 0 0; color: #6c7e8d; font-size: 0.71rem; }
+.invoice-lot-list { margin-top: 16px; overflow: hidden; border: 1px solid #dce7e1; border-radius: 8px; background: #fff; }
+.invoice-lot-list-head,
+.invoice-lot-row { display: grid; grid-template-columns: 34px minmax(190px, 1.5fr) minmax(120px, 0.75fr) minmax(150px, 0.85fr) minmax(135px, 0.7fr); gap: 11px; align-items: center; }
+.invoice-lot-list-head { padding: 8px 12px; background: #edf4f0; color: #66796f; font-size: 0.65rem; font-weight: 850; }
+.invoice-lot-row { padding: 10px 12px; border-top: 1px solid #e5ece8; }
+.invoice-lot-item,
+.invoice-lot-values { display: grid; min-width: 0; gap: 3px; }
+.invoice-lot-item strong,
+.invoice-lot-values strong { overflow: hidden; color: #273e50; font-size: 0.73rem; text-overflow: ellipsis; white-space: nowrap; }
+.invoice-lot-item small,
+.invoice-lot-values small { overflow: hidden; color: #758594; font-size: 0.64rem; text-overflow: ellipsis; white-space: nowrap; }
+.invoice-lot-field { display: grid; gap: 4px; }
+.invoice-lot-field > span { display: none; color: #647786; font-size: 0.64rem; font-weight: 800; }
+.invoice-lot-field input { min-height: 35px; width: 100%; border: 1px solid #cbd9df; border-radius: 6px; padding: 7px 8px; background: #fbfdfc; color: #263e50; font: inherit; font-size: 0.7rem; }
+.invoice-lot-field input:focus { border-color: #0a8a62; outline: 2px solid rgba(10, 138, 98, 0.12); }
+.invoice-confirmation-footer { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 14px; }
+.invoice-confirmation-footer > span { flex: 1; color: #6d8075; font-size: 0.68rem; }
+.invoice-confirm-button { white-space: nowrap; }
+.invoice-no-lots { margin: 15px 0 0; border-radius: 7px; padding: 11px 13px; background: #edf5f1; color: #526d60; font-size: 0.72rem; }
 .invoice-create-item-modal { max-width: 760px; }
 .invoice-modal-cost { display: grid; align-content: center; gap: 4px; border-radius: 7px; padding: 10px 12px; background: #e7f6ed; }
 .invoice-modal-cost span { color: #64796e; font-size: 0.68rem; }
@@ -3911,6 +3938,12 @@ td,
   .invoice-conversion-preview { grid-column: 1 / -1; }
   .invoice-conference-form > .button { width: 100%; }
   .invoice-current-link { align-items: flex-start; flex-direction: column; }
+  .invoice-lot-list-head { display: none; }
+  .invoice-lot-row { grid-template-columns: 34px minmax(0, 1fr) minmax(115px, 0.65fr); }
+  .invoice-lot-field { grid-column: 2 / -1; }
+  .invoice-lot-field > span { display: block; }
+  .invoice-confirmation-footer { align-items: stretch; flex-direction: column; }
+  .invoice-confirm-button { width: 100%; }
 }
 
 @media (max-width: 540px) {
@@ -3927,4 +3960,7 @@ td,
   .invoice-ignore-check,
   .invoice-conversion-preview { grid-column: auto; }
   .invoice-new-item-callout { align-items: flex-end; flex-direction: column; }
+  .invoice-lot-row { grid-template-columns: 30px minmax(0, 1fr); }
+  .invoice-lot-values { grid-column: 2; }
+  .invoice-lot-field { grid-column: 1 / -1; }
 }

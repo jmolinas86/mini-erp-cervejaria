@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
+import { InvoiceConfirmationForm, type LinhaConfirmacaoNota } from "@/components/invoice-confirmation-form";
 import { InvoiceItemConferenceForm, type OpcaoItemConferencia, type UnidadeConferencia } from "@/components/invoice-item-conference-form";
 import { SearchableSelect } from "@/components/searchable-select";
 import { decodificarEntidadesXmlBasicas } from "@/lib/nfe/xml";
@@ -40,6 +41,8 @@ type LinhaNota = {
   quantidade_convertida: number | string | null;
   custo_unitario_convertido: number | string | null;
   ignorado: boolean;
+  id_lote: string | null;
+  id_movimentacao_estoque: string | null;
 };
 
 type Item = {
@@ -132,7 +135,7 @@ export default async function ConferenciaNotaPage({
 
   const [notaResult, linhasResult, itensResult, unidadesResult, gruposResult, fornecedoresResult] = await Promise.all([
     supabase.from("notas_entrada").select("id,id_fornecedor,status,numero_documento,serie_documento,emitida_em,chave_acesso,fornecedor_cnpj,fornecedor_razao_social,valor_produtos,valor_frete,valor_desconto,valor_total").eq("id", id).maybeSingle(),
-    supabase.from("itens_notas_entrada").select("id,numero_item,codigo_produto_fornecedor,descricao_produto,unidade_comercial,quantidade_comercial,valor_unitario_comercial,valor_liquido,id_item,codigo_unidade_destino,fator_conversao,quantidade_convertida,custo_unitario_convertido,ignorado").eq("id_nota_entrada", id).order("numero_item"),
+    supabase.from("itens_notas_entrada").select("id,numero_item,codigo_produto_fornecedor,descricao_produto,unidade_comercial,quantidade_comercial,valor_unitario_comercial,valor_liquido,id_item,codigo_unidade_destino,fator_conversao,quantidade_convertida,custo_unitario_convertido,ignorado,id_lote,id_movimentacao_estoque").eq("id_nota_entrada", id).order("numero_item"),
     supabase.from("itens").select("id,nome,codigo_item,codigo_grupo,codigo_unidade,ativo").order("codigo_item"),
     supabase.from("unidades").select("codigo,nome,tipo,unidade_base,fator_para_base").order("codigo"),
     supabase.from("grupos_itens").select("codigo,nome,codigo_categoria").eq("ativo", true).order("nome"),
@@ -165,12 +168,27 @@ export default async function ConferenciaNotaPage({
   const fornecedorAtual = fornecedores.find((fornecedor) => fornecedor.id === nota.id_fornecedor) ?? null;
   const fornecedoresDisponiveis = fornecedores.filter((fornecedor) => fornecedor.ativo || fornecedor.id === nota.id_fornecedor);
   const resolvidos = linhas.filter((linha) => linha.ignorado || Boolean(linha.id_item && linha.codigo_unidade_destino && linha.quantidade_convertida !== null)).length;
-  const pronto = Boolean(nota.id_fornecedor) && linhas.length > 0 && resolvidos === linhas.length;
+  const confirmada = nota.status === "confirmada";
+  const pronto = nota.status === "em_conferencia" && Boolean(nota.id_fornecedor) && linhas.length > 0 && resolvidos === linhas.length;
   const progresso = linhas.length ? Math.round((resolvidos / linhas.length) * 100) : 0;
   const maiorCodigo = itens.reduce((maior, item) => Math.max(maior, Number(item.codigo_item) || 0), 0);
   const proximoCodigo = String(maiorCodigo + 1).padStart(4, "0");
   const linhaNovoItem = query.novo_item ? linhas.find((linha) => linha.id === query.novo_item) ?? null : null;
   const nomeEmitente = decodificarEntidadesXmlBasicas(nota.fornecedor_razao_social ?? "Fornecedor não informado");
+  const referenciaLote = (nota.numero_documento ?? nota.id.slice(0, 8)).replace(/[^a-zA-Z0-9-]/g, "-");
+  const linhasConfirmacao: LinhaConfirmacaoNota[] = linhas.filter((linha) => !linha.ignorado).map((linha) => {
+    const item = linha.id_item ? itemPorId.get(linha.id_item) : null;
+    return {
+      id: linha.id,
+      numero: linha.numero_item,
+      descricao: decodificarEntidadesXmlBasicas(linha.descricao_produto),
+      item: item ? `${item.codigo_item} · ${item.nome}` : "Item não vinculado",
+      quantidade: `${decimal(linha.quantidade_convertida)} ${linha.codigo_unidade_destino ?? ""}`.trim(),
+      custo: `${moeda(linha.custo_unitario_convertido)} / ${linha.codigo_unidade_destino ?? "un"}`,
+      loteSugerido: `NF-${referenciaLote}-${String(linha.numero_item).padStart(2, "0")}`.slice(0, 80)
+    };
+  });
+  const movimentosConfirmados = linhas.filter((linha) => linha.id_movimentacao_estoque).length;
 
   return (
     <AppShell active="estoque" userEmail={email} contextLabel="Estoque" contextCurrent="Conferência da NF-e">
@@ -183,7 +201,7 @@ export default async function ConferenciaNotaPage({
               <p className="intro">{nomeEmitente} · Emitida em {data(nota.emitida_em)}</p>
             </div>
             <div className="invoice-conference-header-actions">
-              <span className={`invoice-ready-state ${pronto ? "ready" : "pending"}`}>{pronto ? "✓ Pronta para confirmar" : `${resolvidos} de ${linhas.length} itens resolvidos`}</span>
+              <span className={`invoice-ready-state ${confirmada || pronto ? "ready" : "pending"}`}>{confirmada ? "✓ Entrada confirmada" : pronto ? "✓ Pronta para confirmar" : `${resolvidos} de ${linhas.length} itens resolvidos`}</span>
               <Link className="button secondary" href="/estoque/notas">← Voltar às notas</Link>
             </div>
           </div>
@@ -191,7 +209,8 @@ export default async function ConferenciaNotaPage({
           {query.error ? <p className="form-message error">{query.error}</p> : null}
           {query.message ? <p className="form-message success">{query.message}</p> : null}
           {errosCarga.length ? <p className="form-message error">Alguns dados da conferência não puderam ser carregados.</p> : null}
-          {nota.status !== "em_conferencia" ? <p className="form-message error">Esta nota não está mais disponível para edição.</p> : null}
+          {nota.status !== "em_conferencia" && !confirmada ? <p className="form-message error">Esta nota não está mais disponível para edição.</p> : null}
+          {confirmada ? <p className="form-message success">Esta nota já foi confirmada e seu estoque está atualizado.</p> : null}
 
           <section className="invoice-conference-summary">
             <div className="invoice-progress-card">
@@ -261,11 +280,17 @@ export default async function ConferenciaNotaPage({
             </article>;
           })}</div>
 
-          <section className={`invoice-phase4-card ${pronto ? "ready" : "locked"}`}>
-            <span aria-hidden="true">{pronto ? "✓" : "⌛"}</span>
-            <div><h2>{pronto ? "Conferência concluída" : "Confirmação ainda bloqueada"}</h2><p>{pronto ? "Fornecedor e itens estão resolvidos. A criação dos lotes e movimentos será liberada na Fase 4." : "Vincule o fornecedor e resolva todas as linhas. Nenhum saldo será alterado durante esta conferência."}</p></div>
-            <button className="button primary" type="button" disabled>Confirmar entrada · Fase 4</button>
-          </section>
+          {confirmada ? <section className="invoice-phase4-card confirmed">
+            <span aria-hidden="true">✓</span>
+            <div><h2>Entrada confirmada</h2><p>{movimentosConfirmados} {movimentosConfirmados === 1 ? "movimentação foi registrada" : "movimentações foram registradas"}. Os lotes já estão disponíveis no estoque.</p></div>
+            <Link className="button primary" href="/estoque">Ver estoque →</Link>
+          </section> : pronto ? (
+            <InvoiceConfirmationForm idNota={nota.id} numeroNota={nota.numero_documento} linhas={linhasConfirmacao} />
+          ) : <section className="invoice-phase4-card locked">
+            <span aria-hidden="true">⌛</span>
+            <div><h2>Confirmação ainda bloqueada</h2><p>Vincule o fornecedor e resolva todas as linhas. Nenhum saldo será alterado durante esta conferência.</p></div>
+            <button className="button primary" type="button" disabled>Confirmar entrada</button>
+          </section>}
         </section>
 
         {linhaNovoItem ? (() => {
