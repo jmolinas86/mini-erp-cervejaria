@@ -24,7 +24,7 @@ function dataCurta(value: string | null) {
 }
 
 function rotuloStatus(value: string) {
-  const labels: Record<string, string> = { rascunho: "Rascunho", em_andamento: "Em andamento", finalizada: "Finalizada", cancelada: "Cancelada", planejamento: "Planejamento", mostura: "Mostura", fervura: "Fervura", fermentacao: "Fermentação", envase: "Envase", finalizada_etapa: "Finalizada" };
+  const labels: Record<string, string> = { rascunho: "Rascunho", em_andamento: "Em andamento", finalizada: "Finalizada", cancelada: "Cancelada", planejamento: "Planejamento", brassagem: "Brassagem", embarrilamento: "Embarrilamento", finalizada_etapa: "Finalizada" };
   return labels[value] ?? value.replaceAll("_", " ");
 }
 

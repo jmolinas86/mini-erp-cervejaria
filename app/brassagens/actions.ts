@@ -3,8 +3,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-const etapasPermitidas = new Set(["planejamento", "mostura", "fervura", "fermentacao", "envase"]);
-const etapasCompletas = new Set(["planejamento", "mostura", "fervura", "fermentacao", "envase"]);
+const etapasPermitidas = new Set(["planejamento", "brassagem", "embarrilamento"]);
+const etapasCompletas = new Set(["planejamento", "brassagem", "embarrilamento"]);
 
 function texto(formData: FormData, name: string) {
   const value = formData.get(name);

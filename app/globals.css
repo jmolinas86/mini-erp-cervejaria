@@ -844,7 +844,7 @@ td span {
 .brew-card-heading h2 { margin: 0; color: #132638; font-size: 1rem; letter-spacing: -.01em; }
 .brew-card-heading > span, .brew-card-heading > a { color: #087c58; font-size: .74rem; font-weight: 750; }
 .brew-stage-card { padding-bottom: 15px; }
-.brew-stage-line { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.brew-stage-line { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .brew-stage-node { display: grid; justify-items: center; text-align: center; gap: 4px; color: #667789; }
 .brew-stage-node > span { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #d1dbe3; border-radius: 50%; background: #fff; color: #b7c2cb; font-size: .82rem; font-weight: 800; }
 .brew-stage-node.done > span { border-color: #0a8259; background: #0a8259; color: #fff; }
@@ -854,7 +854,7 @@ td span {
 .brew-stage-node em { color: #9aa7b3; font-size: .68rem; font-style: normal; }
 .brew-stage-node.done em { color: #087c58; }
 .brew-stage-node.current em { color: #aa7400; }
-.brew-stage-connectors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: -45px 10% 30px; position: relative; z-index: 0; }
+.brew-stage-connectors { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; margin: -45px 16.666% 30px; position: relative; z-index: 0; }
 .brew-stage-connectors i { height: 3px; background: #d9e2e8; }
 .brew-stage-connectors i.done { background: #0a8259; }
 .brew-stage-buttons { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #edf1f3; padding-top: 13px; }
@@ -934,7 +934,7 @@ td span {
   .brew-header-actions .button { flex: 1; }
   .brew-title-line h1 { font-size: 1.55rem; }
   .brew-kpi-grid, .brew-batch-sidebar { grid-template-columns: 1fr 1fr; }
-  .brew-stage-line { grid-template-columns: repeat(5, 125px); overflow-x: auto; justify-items: center; padding-bottom: 6px; }
+  .brew-stage-line { grid-template-columns: repeat(3, minmax(100px, 1fr)); overflow-x: auto; justify-items: center; padding-bottom: 6px; }
   .brew-stage-connectors { display: none; }
   .brew-stage-buttons { display: grid; grid-template-columns: 1fr 1fr; }
   .brew-stage-buttons .button { width: 100%; }
