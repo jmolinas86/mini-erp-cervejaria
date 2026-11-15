@@ -171,6 +171,11 @@ a {
   color: var(--emerald-800);
 }
 
+.form-message.warning {
+  background: #fff3d4;
+  color: #805100;
+}
+
 .page-shell {
   min-height: 100vh;
   padding: 32px 20px;
@@ -1206,6 +1211,14 @@ td span {
   background: #ffffff;
   color: #07573f;
 }
+
+.button.danger {
+  border-color: #b93838;
+  background: #b93838;
+  color: #ffffff;
+}
+
+.button.danger:hover { background: #992d2d; }
 
 .dark-card,
 .panel-card,
@@ -3615,6 +3628,7 @@ td,
   border-top: 1px solid #e5ecef;
   list-style: none;
 }
+.invoice-flow-complete { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .invoice-flow li { position: relative; display: flex; align-items: center; gap: 9px; color: #8b99a4; }
 .invoice-flow li:not(:last-child)::after {
   position: absolute;
@@ -3699,6 +3713,9 @@ td,
 .invoice-link-state.pending { background: #fff0c9; color: #976000; }
 .invoice-status.confirmada,
 .invoice-link-state.linked { background: #d7f3e5; color: #087451; }
+.invoice-status.revertida,
+.invoice-link-state.reversed { background: #f4e3e3; color: #9d3434; }
+.invoice-status.cancelada { background: #eceff1; color: #667782; }
 .invoice-status.rascunho { background: #e9eef1; color: #5e707e; }
 .invoice-chevron { color: #718290; transition: transform 0.15s ease; }
 .invoice-row[open] .invoice-chevron { transform: rotate(180deg); }
@@ -3788,6 +3805,7 @@ td,
 }
 .invoice-ready-state.pending { background: #fff0c9; color: #8c5b00; }
 .invoice-ready-state.ready { background: #d7f3e5; color: #087451; }
+.invoice-ready-state.reverted { background: #f4e3e3; color: #9d3434; }
 .invoice-conference-summary {
   display: grid;
   grid-template-columns: minmax(320px, 1.2fr) minmax(360px, 0.8fr);
@@ -3839,6 +3857,7 @@ td,
 .invoice-conference-item.pending { border-left: 3px solid #d99b19; }
 .invoice-conference-item.linked { border-left: 3px solid #0a8a62; }
 .invoice-conference-item.ignored { border-left: 3px solid #8b99a3; }
+.invoice-conference-item.reversed { border-left: 3px solid #b34a4a; }
 .invoice-conference-item > header { gap: 12px; padding: 14px 16px; background: #fbfdfc; }
 .invoice-line-number { display: grid; flex: 0 0 30px; height: 30px; place-items: center; border-radius: 50%; background: #edf2f4; color: #536878; font-size: 0.7rem; font-weight: 900; }
 .invoice-conference-item > header > div { min-width: 0; flex: 1; }
@@ -3881,7 +3900,35 @@ td,
 .invoice-phase4-card.ready > span { background: #d7f3e5; color: #087451; }
 .invoice-phase4-card.confirmed { border-color: #91d0ad; background: #eefaf3; }
 .invoice-phase4-card.confirmed > span { background: #c9efd9; color: #087451; }
+.invoice-phase4-card.reverted { border-color: #dfb3b3; background: #fff7f7; }
+.invoice-phase4-card.reverted > span { background: #f4dddd; color: #a13939; }
 .invoice-phase4-card button:disabled { cursor: not-allowed; opacity: 0.55; }
+.invoice-phase5-card > div:not(.invoice-phase5-actions) { min-width: 220px; }
+.invoice-phase5-actions { display: flex; flex: 0 0 auto !important; align-items: center; gap: 9px; }
+.invoice-reversal-open { border-color: #d2a4a4 !important; color: #9d3434 !important; }
+.invoice-reversal-modal { width: min(620px, 100%); }
+.invoice-reversal-modal .item-modal-close { border: 0; background: transparent; cursor: pointer; }
+.invoice-reversal-warning { margin-bottom: 17px; border: 1px solid #ecd3a1; border-radius: 9px; padding: 12px 14px; background: #fffaf0; }
+.invoice-reversal-warning strong { color: #845700; font-size: 0.78rem; }
+.invoice-reversal-warning p { margin: 4px 0 0; color: #725f3e; font-size: 0.72rem; line-height: 1.5; }
+.invoice-reversal-modal form { display: grid; gap: 16px; }
+.invoice-reversal-modal .form-field small { color: #7a8892; font-size: 0.68rem; }
+.invoice-reversal-submit:disabled { cursor: wait; opacity: 0.65; }
+.invoice-audit-card { margin-top: 18px; overflow: hidden; border: 1px solid #d9e4ea; border-radius: 9px; background: #fff; box-shadow: 0 5px 18px rgba(30, 73, 58, 0.035); }
+.invoice-audit-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 17px 18px; }
+.invoice-audit-heading h2 { margin: 2px 0; color: #203749; font-size: 1rem; }
+.invoice-audit-heading p:last-child { margin: 0; color: #6c7e8d; font-size: 0.7rem; }
+.invoice-audit-heading > span { border-radius: 999px; padding: 6px 10px; background: #edf5f1; color: #087c58; font-size: 0.68rem; font-weight: 850; white-space: nowrap; }
+.invoice-audit-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.invoice-audit-table th { padding: 9px 12px; background: #edf2f4; color: #617383; text-align: left; }
+.invoice-audit-table td { padding: 11px 12px; border-top: 1px solid #e4eaed; color: #526779; }
+.invoice-audit-table td strong,
+.invoice-audit-table td small { display: block; }
+.invoice-audit-table td strong { color: #273e50; }
+.invoice-audit-table td small { margin-top: 3px; color: #7c8b96; font-size: 0.64rem; }
+.invoice-audit-state { display: inline-flex; border-radius: 999px; padding: 6px 9px; font-size: 0.66rem; font-weight: 850; white-space: nowrap; }
+.invoice-audit-state.active { background: #d7f3e5; color: #087451; }
+.invoice-audit-state.reversed { background: #f4e3e3; color: #9d3434; }
 .invoice-confirmation-card { display: block; }
 .invoice-confirmation-card > form { width: 100%; }
 .invoice-confirmation-heading { display: flex; align-items: center; gap: 13px; }
@@ -3938,6 +3985,9 @@ td,
   .invoice-conversion-preview { grid-column: 1 / -1; }
   .invoice-conference-form > .button { width: 100%; }
   .invoice-current-link { align-items: flex-start; flex-direction: column; }
+  .invoice-phase5-actions { align-items: stretch; flex-direction: column; }
+  .invoice-phase5-actions .button { width: 100%; text-align: center; }
+  .invoice-audit-heading { align-items: flex-start; flex-direction: column; }
   .invoice-lot-list-head { display: none; }
   .invoice-lot-row { grid-template-columns: 34px minmax(0, 1fr) minmax(115px, 0.65fr); }
   .invoice-lot-field { grid-column: 2 / -1; }

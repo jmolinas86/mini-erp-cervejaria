@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { InvoiceConfirmationForm, type LinhaConfirmacaoNota } from "@/components/invoice-confirmation-form";
 import { InvoiceItemConferenceForm, type OpcaoItemConferencia, type UnidadeConferencia } from "@/components/invoice-item-conference-form";
+import { InvoiceReversalForm } from "@/components/invoice-reversal-form";
 import { SearchableSelect } from "@/components/searchable-select";
 import { decodificarEntidadesXmlBasicas } from "@/lib/nfe/xml";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +25,9 @@ type NotaEntrada = {
   valor_frete: number | string;
   valor_desconto: number | string;
   valor_total: number | string;
+  confirmado_em: string | null;
+  revertida_em: string | null;
+  motivo_cancelamento: string | null;
 };
 
 type LinhaNota = {
@@ -43,6 +47,7 @@ type LinhaNota = {
   ignorado: boolean;
   id_lote: string | null;
   id_movimentacao_estoque: string | null;
+  id_movimentacao_reversao: string | null;
 };
 
 type Item = {
@@ -64,6 +69,7 @@ type Unidade = {
 
 type Grupo = { codigo: string; nome: string; codigo_categoria: string };
 type Fornecedor = { id: string; nome: string; cnpj: string | null; ativo: boolean };
+type LoteRastreio = { id: string; codigo_lote: string; validade: string | null };
 
 function n(value: number | string | null | undefined) {
   const parsed = Number(value ?? 0);
@@ -80,6 +86,10 @@ function decimal(value: number | string | null | undefined, digits = 6) {
 
 function data(value: string | null) {
   return value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short" }).format(new Date(value)) : "—";
+}
+
+function dataHora(value: string | null) {
+  return value ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value)) : "—";
 }
 
 function cnpj(value: string | null) {
@@ -134,8 +144,8 @@ export default async function ConferenciaNotaPage({
   const email = typeof claims.claims.email === "string" ? claims.claims.email : undefined;
 
   const [notaResult, linhasResult, itensResult, unidadesResult, gruposResult, fornecedoresResult] = await Promise.all([
-    supabase.from("notas_entrada").select("id,id_fornecedor,status,numero_documento,serie_documento,emitida_em,chave_acesso,fornecedor_cnpj,fornecedor_razao_social,valor_produtos,valor_frete,valor_desconto,valor_total").eq("id", id).maybeSingle(),
-    supabase.from("itens_notas_entrada").select("id,numero_item,codigo_produto_fornecedor,descricao_produto,unidade_comercial,quantidade_comercial,valor_unitario_comercial,valor_liquido,id_item,codigo_unidade_destino,fator_conversao,quantidade_convertida,custo_unitario_convertido,ignorado,id_lote,id_movimentacao_estoque").eq("id_nota_entrada", id).order("numero_item"),
+    supabase.from("notas_entrada").select("id,id_fornecedor,status,numero_documento,serie_documento,emitida_em,chave_acesso,fornecedor_cnpj,fornecedor_razao_social,valor_produtos,valor_frete,valor_desconto,valor_total,confirmado_em,revertida_em,motivo_cancelamento").eq("id", id).maybeSingle(),
+    supabase.from("itens_notas_entrada").select("id,numero_item,codigo_produto_fornecedor,descricao_produto,unidade_comercial,quantidade_comercial,valor_unitario_comercial,valor_liquido,id_item,codigo_unidade_destino,fator_conversao,quantidade_convertida,custo_unitario_convertido,ignorado,id_lote,id_movimentacao_estoque,id_movimentacao_reversao").eq("id_nota_entrada", id).order("numero_item"),
     supabase.from("itens").select("id,nome,codigo_item,codigo_grupo,codigo_unidade,ativo").order("codigo_item"),
     supabase.from("unidades").select("codigo,nome,tipo,unidade_base,fator_para_base").order("codigo"),
     supabase.from("grupos_itens").select("codigo,nome,codigo_categoria").eq("ativo", true).order("nome"),
@@ -148,7 +158,13 @@ export default async function ConferenciaNotaPage({
   const unidades = (unidadesResult.data ?? []) as Unidade[];
   const grupos = (gruposResult.data ?? []) as Grupo[];
   const fornecedores = (fornecedoresResult.data ?? []) as Fornecedor[];
-  const errosCarga = [notaResult.error, linhasResult.error, itensResult.error, unidadesResult.error, gruposResult.error, fornecedoresResult.error].filter(Boolean);
+  const idsLotes = linhas.map((linha) => linha.id_lote).filter((idLote): idLote is string => Boolean(idLote));
+  const lotesResult = idsLotes.length
+    ? await supabase.from("lotes_itens").select("id,codigo_lote,validade").in("id", idsLotes)
+    : { data: [] as LoteRastreio[], error: null };
+  const lotes = (lotesResult.data ?? []) as LoteRastreio[];
+  const lotePorId = new Map(lotes.map((lote) => [lote.id, lote]));
+  const errosCarga = [notaResult.error, linhasResult.error, itensResult.error, unidadesResult.error, gruposResult.error, fornecedoresResult.error, lotesResult.error].filter(Boolean);
   const idsAtuais = new Set(linhas.map((linha) => linha.id_item).filter(Boolean));
   const itensDisponiveis = itens.filter((item) => item.ativo || idsAtuais.has(item.id));
   const opcoesItens: OpcaoItemConferencia[] = itensDisponiveis.map((item) => ({
@@ -169,6 +185,7 @@ export default async function ConferenciaNotaPage({
   const fornecedoresDisponiveis = fornecedores.filter((fornecedor) => fornecedor.ativo || fornecedor.id === nota.id_fornecedor);
   const resolvidos = linhas.filter((linha) => linha.ignorado || Boolean(linha.id_item && linha.codigo_unidade_destino && linha.quantidade_convertida !== null)).length;
   const confirmada = nota.status === "confirmada";
+  const revertida = nota.status === "revertida";
   const pronto = nota.status === "em_conferencia" && Boolean(nota.id_fornecedor) && linhas.length > 0 && resolvidos === linhas.length;
   const progresso = linhas.length ? Math.round((resolvidos / linhas.length) * 100) : 0;
   const maiorCodigo = itens.reduce((maior, item) => Math.max(maior, Number(item.codigo_item) || 0), 0);
@@ -189,6 +206,7 @@ export default async function ConferenciaNotaPage({
     };
   });
   const movimentosConfirmados = linhas.filter((linha) => linha.id_movimentacao_estoque).length;
+  const movimentosRevertidos = linhas.filter((linha) => linha.id_movimentacao_reversao).length;
 
   return (
     <AppShell active="estoque" userEmail={email} contextLabel="Estoque" contextCurrent="Conferência da NF-e">
@@ -201,7 +219,7 @@ export default async function ConferenciaNotaPage({
               <p className="intro">{nomeEmitente} · Emitida em {data(nota.emitida_em)}</p>
             </div>
             <div className="invoice-conference-header-actions">
-              <span className={`invoice-ready-state ${confirmada || pronto ? "ready" : "pending"}`}>{confirmada ? "✓ Entrada confirmada" : pronto ? "✓ Pronta para confirmar" : `${resolvidos} de ${linhas.length} itens resolvidos`}</span>
+              <span className={`invoice-ready-state ${revertida ? "reverted" : confirmada || pronto ? "ready" : "pending"}`}>{revertida ? "↶ Entrada estornada" : confirmada ? "✓ Entrada confirmada" : pronto ? "✓ Pronta para confirmar" : `${resolvidos} de ${linhas.length} itens resolvidos`}</span>
               <Link className="button secondary" href="/estoque/notas">← Voltar às notas</Link>
             </div>
           </div>
@@ -209,14 +227,15 @@ export default async function ConferenciaNotaPage({
           {query.error ? <p className="form-message error">{query.error}</p> : null}
           {query.message ? <p className="form-message success">{query.message}</p> : null}
           {errosCarga.length ? <p className="form-message error">Alguns dados da conferência não puderam ser carregados.</p> : null}
-          {nota.status !== "em_conferencia" && !confirmada ? <p className="form-message error">Esta nota não está mais disponível para edição.</p> : null}
+          {nota.status !== "em_conferencia" && !confirmada && !revertida ? <p className="form-message error">Esta nota não está mais disponível para edição.</p> : null}
           {confirmada ? <p className="form-message success">Esta nota já foi confirmada e seu estoque está atualizado.</p> : null}
+          {revertida ? <p className="form-message warning">Esta entrada foi estornada. O lançamento original e as movimentações inversas permanecem no histórico.</p> : null}
 
           <section className="invoice-conference-summary">
             <div className="invoice-progress-card">
               <div><span>Progresso da conferência</span><strong>{progresso}%</strong></div>
               <div className="invoice-progress-track" role="progressbar" aria-label="Progresso da conferência" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progresso}><i style={{ width: `${progresso}%` }} /></div>
-              <small>Resolva cada linha vinculando um item ou marcando-a para ignorar.</small>
+              <small>{confirmada || revertida ? `Confirmada em ${dataHora(nota.confirmado_em)}${revertida ? ` · estornada em ${dataHora(nota.revertida_em)}` : ""}.` : "Resolva cada linha vinculando um item ou marcando-a para ignorar."}</small>
             </div>
             <dl>
               <div><dt>Produtos</dt><dd>{moeda(nota.valor_produtos)}</dd></div>
@@ -250,16 +269,17 @@ export default async function ConferenciaNotaPage({
 
           <div className="invoice-conference-list">{linhas.map((linha) => {
             const itemAtual = linha.id_item ? itemPorId.get(linha.id_item) ?? null : null;
+            const loteAtual = linha.id_lote ? lotePorId.get(linha.id_lote) ?? null : null;
             const vinculoCompleto = Boolean(linha.id_item && linha.codigo_unidade_destino && linha.quantidade_convertida !== null);
-            const estado = linha.ignorado ? "ignored" : vinculoCompleto ? "linked" : "pending";
+            const estado = linha.ignorado ? "ignored" : linha.id_movimentacao_reversao ? "reversed" : vinculoCompleto ? "linked" : "pending";
             return <article className={`invoice-conference-item ${estado}`} id={`item-nota-${linha.id}`} key={linha.id}>
               <header>
                 <span className="invoice-line-number">{linha.numero_item}</span>
                 <div><h3>{decodificarEntidadesXmlBasicas(linha.descricao_produto)}</h3><p>Código do fornecedor: {linha.codigo_produto_fornecedor ?? "—"}</p></div>
                 <dl><div><dt>Compra</dt><dd>{decimal(linha.quantidade_comercial)} {linha.unidade_comercial}</dd></div><div><dt>Valor unitário</dt><dd>{moeda(linha.valor_unitario_comercial)}</dd></div><div><dt>Valor líquido</dt><dd>{moeda(linha.valor_liquido)}</dd></div></dl>
-                <span className={`invoice-link-state ${estado}`}>{linha.ignorado ? "Ignorado" : vinculoCompleto ? "Conferido" : "Pendente"}</span>
+                <span className={`invoice-link-state ${estado}`}>{linha.ignorado ? "Ignorado" : linha.id_movimentacao_reversao ? "Estornado" : linha.id_movimentacao_estoque ? "Entrada registrada" : vinculoCompleto ? "Conferido" : "Pendente"}</span>
               </header>
-              {itemAtual ? <div className="invoice-current-link"><span>Vínculo atual: <strong>{itemAtual.codigo_item} · {itemAtual.nome}</strong> · {decimal(linha.quantidade_convertida)} {linha.codigo_unidade_destino} a {moeda(linha.custo_unitario_convertido)} / {linha.codigo_unidade_destino}</span>{nota.status === "em_conferencia" ? <form action={desvincularItemNota}><input type="hidden" name="id_nota" value={nota.id} /><input type="hidden" name="id_item_nota" value={linha.id} /><button className="invoice-unlink-button" type="submit">Desvincular</button></form> : null}</div> : null}
+              {itemAtual ? <div className="invoice-current-link"><span>Vínculo atual: <strong>{itemAtual.codigo_item} · {itemAtual.nome}</strong> · {decimal(linha.quantidade_convertida)} {linha.codigo_unidade_destino} a {moeda(linha.custo_unitario_convertido)} / {linha.codigo_unidade_destino}{loteAtual ? ` · Lote ${loteAtual.codigo_lote}` : ""}</span>{nota.status === "em_conferencia" ? <form action={desvincularItemNota}><input type="hidden" name="id_nota" value={nota.id} /><input type="hidden" name="id_item_nota" value={linha.id} /><button className="invoice-unlink-button" type="submit">Desvincular</button></form> : null}</div> : null}
               {nota.status === "em_conferencia" ? <div className="invoice-item-workspace">
                 <InvoiceItemConferenceForm
                   key={`${linha.id}:${linha.id_item ?? "sem-item"}:${linha.fator_conversao}:${linha.ignorado}`}
@@ -280,10 +300,35 @@ export default async function ConferenciaNotaPage({
             </article>;
           })}</div>
 
-          {confirmada ? <section className="invoice-phase4-card confirmed">
+          {confirmada || revertida ? <section className="invoice-audit-card">
+            <div className="invoice-audit-heading">
+              <div><p className="eyebrow">Fase 5 · Auditoria</p><h2>Rastreabilidade da entrada</h2><p>A compra original nunca é apagada. Um eventual estorno aparece como uma movimentação inversa.</p></div>
+              <span>{linhas.filter((linha) => linha.id_movimentacao_estoque).length} lotes</span>
+            </div>
+            {linhas.some((linha) => linha.id_movimentacao_estoque) ? <div className="table-wrap"><table className="invoice-audit-table">
+              <thead><tr><th>#</th><th>Item</th><th>Lote</th><th>Entrada original</th><th>Situação</th></tr></thead>
+              <tbody>{linhas.filter((linha) => linha.id_movimentacao_estoque).map((linha) => {
+                const itemAtual = linha.id_item ? itemPorId.get(linha.id_item) ?? null : null;
+                const loteAtual = linha.id_lote ? lotePorId.get(linha.id_lote) ?? null : null;
+                return <tr key={`auditoria-${linha.id}`}>
+                  <td>{linha.numero_item}</td>
+                  <td><strong>{itemAtual ? `${itemAtual.codigo_item} · ${itemAtual.nome}` : decodificarEntidadesXmlBasicas(linha.descricao_produto)}</strong><small>{moeda(linha.custo_unitario_convertido)} / {linha.codigo_unidade_destino ?? "un"}</small></td>
+                  <td><strong>{loteAtual?.codigo_lote ?? "—"}</strong><small>Validade {data(loteAtual?.validade ?? null)}</small></td>
+                  <td><strong>+ {decimal(linha.quantidade_convertida)} {linha.codigo_unidade_destino ?? ""}</strong><small>{dataHora(nota.confirmado_em)}</small></td>
+                  <td>{linha.id_movimentacao_reversao ? <span className="invoice-audit-state reversed">↶ Estornado</span> : <span className="invoice-audit-state active">✓ Ativo no estoque</span>}</td>
+                </tr>;
+              })}</tbody>
+            </table></div> : <p className="invoice-no-lots">Todos os itens da nota foram ignorados; não houve movimentação de estoque.</p>}
+          </section> : null}
+
+          {revertida ? <section className="invoice-phase4-card reverted">
+            <span aria-hidden="true">↶</span>
+            <div><h2>Entrada estornada</h2><p>{movimentosRevertidos} {movimentosRevertidos === 1 ? "movimentação inversa foi registrada" : "movimentações inversas foram registradas"} em {dataHora(nota.revertida_em)}. Motivo: {nota.motivo_cancelamento ?? "Não informado"}</p></div>
+            <Link className="button secondary" href="/estoque">Consultar estoque →</Link>
+          </section> : confirmada ? <section className="invoice-phase4-card confirmed invoice-phase5-card">
             <span aria-hidden="true">✓</span>
             <div><h2>Entrada confirmada</h2><p>{movimentosConfirmados} {movimentosConfirmados === 1 ? "movimentação foi registrada" : "movimentações foram registradas"}. Os lotes já estão disponíveis no estoque.</p></div>
-            <Link className="button primary" href="/estoque">Ver estoque →</Link>
+            <div className="invoice-phase5-actions"><Link className="button primary" href="/estoque">Ver estoque →</Link><InvoiceReversalForm idNota={nota.id} numeroNota={nota.numero_documento} /></div>
           </section> : pronto ? (
             <InvoiceConfirmationForm idNota={nota.id} numeroNota={nota.numero_documento} linhas={linhasConfirmacao} />
           ) : <section className="invoice-phase4-card locked">

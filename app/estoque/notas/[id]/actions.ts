@@ -453,3 +453,36 @@ export async function confirmarEntradaNota(formData: FormData) {
   revalidatePath(`/estoque/notas/${idNota}`);
   retorno(idNota, `Entrada confirmada: ${total} ${total === 1 ? "lote criado" : "lotes criados"} e estoque atualizado.`);
 }
+
+export async function reverterEntradaNota(formData: FormData) {
+  const idNota = texto(formData, "id_nota");
+  const motivo = texto(formData, "motivo");
+  if (!isUuid(idNota)) retorno(idNota || "invalida", "Nota inválida.", true);
+  if (motivo.length < 10 || motivo.length > 500) {
+    retorno(idNota, "Informe um motivo entre 10 e 500 caracteres para o estorno.", true);
+  }
+
+  const { supabase, criadoPor } = await autenticado(idNota);
+  const { data: resultado, error } = await supabase.rpc("reverter_nota_entrada", {
+    p_id_nota: idNota,
+    p_motivo: motivo,
+    p_usuario: criadoPor
+  });
+
+  if (error) {
+    const codigosEsperados = new Set(["22023", "23505", "40001", "42501", "P0002"]);
+    retorno(
+      idNota,
+      codigosEsperados.has(error.code ?? "") ? error.message : "Não foi possível estornar a entrada. Nenhum saldo foi alterado.",
+      true
+    );
+  }
+
+  const total = typeof resultado === "object" && resultado && "movimentacoes_criadas" in resultado
+    ? Number(resultado.movimentacoes_criadas)
+    : 0;
+  revalidatePath("/estoque");
+  revalidatePath("/estoque/notas");
+  revalidatePath(`/estoque/notas/${idNota}`);
+  retorno(idNota, `Entrada estornada: ${total} ${total === 1 ? "movimentação inversa registrada" : "movimentações inversas registradas"}.`);
+}

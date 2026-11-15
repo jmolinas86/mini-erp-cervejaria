@@ -11,7 +11,7 @@ Mini ERP para cervejaria caseira, sem modulo fiscal, com foco em estoque, receit
 - Fase atual: Fase 9 - Custos, dashboard e relatórios.
 - Fase 10 em andamento: finalização e preparação do MVP para publicação.
 - Fase 11 em andamento: experiência móvel e instalação como PWA.
-- Módulo de notas de entrada: Fase 4 concluída (confirmação transacional, lotes e movimentações de compra).
+- Módulo de notas de entrada: Fase 5 concluída (histórico, auditoria e estorno transacional).
 - Auth por email e senha configurado com sessões SSR e rotas protegidas.
 - Painel inicial autenticado lendo estoque e brassagens do Supabase.
 
@@ -30,6 +30,7 @@ Mini ERP para cervejaria caseira, sem modulo fiscal, com foco em estoque, receit
 - `docs/fase-2-notas-entrada.md`: importação, validação e armazenamento privado do XML da NF-e.
 - `docs/fase-3-notas-entrada.md`: conferência do fornecedor, itens e unidades da NF-e.
 - `docs/fase-4-notas-entrada.md`: confirmação da nota, criação dos lotes e entrada no estoque.
+- `docs/fase-5-notas-entrada.md`: histórico, rastreabilidade e estorno seguro de entradas confirmadas.
 - `docs/supabase-conexao.md`: passo a passo para executar e validar o banco no Supabase.
 - `database/migrations/001_initial_schema.sql`: primeira versao do schema PostgreSQL.
 - `database/migrations/002_supabase_advisor_fixes.sql`: ajustes recomendados pelo Supabase Advisor.
@@ -39,6 +40,7 @@ Mini ERP para cervejaria caseira, sem modulo fiscal, com foco em estoque, receit
 - `database/verification/001_check_schema.sql`: consultas para validar se o schema e o seed foram criados corretamente.
 - `supabase/migrations/20261111135949_notas_entrada_fase1.sql`: tabelas, vínculos, validações e RLS das notas de entrada.
 - `supabase/migrations/20261115134949_confirmar_notas_entrada_fase4.sql`: confirmação transacional, idempotência, lotes e movimentos de compra.
+- `supabase/migrations/20261115145117_reverter_notas_entrada_fase5.sql`: estorno transacional, auditoria e proteção contra saldo negativo.
 - `supabase/migrations/20261111160000_notas_entrada_fase2.sql`: bucket privado e proteção contra XML duplicado.
 
 ## Como rodar localmente
