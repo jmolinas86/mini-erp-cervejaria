@@ -843,23 +843,26 @@ td span {
 .brew-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .brew-card-heading h2 { margin: 0; color: #132638; font-size: 1rem; letter-spacing: -.01em; }
 .brew-card-heading > span, .brew-card-heading > a { color: #087c58; font-size: .74rem; font-weight: 750; }
-.brew-stage-card { padding-bottom: 15px; }
-.brew-stage-line { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.brew-stage-node { display: grid; justify-items: center; text-align: center; gap: 4px; color: #667789; }
-.brew-stage-node > span { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #d1dbe3; border-radius: 50%; background: #fff; color: #b7c2cb; font-size: .82rem; font-weight: 800; }
+.brew-stage-card { overflow: hidden; padding: 18px 18px 0; }
+.brew-stage-card .brew-card-heading { margin-bottom: 20px; }
+.brew-stage-summary { border-radius: 999px; background: #e6f6ef; padding: 6px 10px; color: #087c58 !important; }
+.brew-stage-summary.vazio { background: #fdeaea; color: #b63333 !important; }
+.brew-stage-line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 0 10px 20px; }
+.brew-stage-node { position: relative; display: grid; justify-items: center; gap: 5px; min-width: 0; text-align: center; color: #667789; }
+.brew-stage-node:not(:first-child)::before { content: ""; position: absolute; z-index: 0; top: 16px; right: 50%; width: 100%; height: 3px; background: #dce5e2; }
+.brew-stage-node.done::before, .brew-stage-node.current::before { background: #0a8259; }
+.brew-stage-node > span { position: relative; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid #cbd7d3; border-radius: 50%; background: #fff; color: #9ca9a5; font-size: .83rem; font-weight: 850; box-shadow: 0 0 0 5px #fff; }
 .brew-stage-node.done > span { border-color: #0a8259; background: #0a8259; color: #fff; }
-.brew-stage-node.current > span { border: 4px solid #aa7400; color: #aa7400; }
-.brew-stage-node strong { color: #1b2e40; font-size: .78rem; }
-.brew-stage-node small { color: #718294; font-size: .69rem; }
-.brew-stage-node em { color: #9aa7b3; font-size: .68rem; font-style: normal; }
+.brew-stage-node.current > span { border: 4px solid #b67a00; color: #b67a00; box-shadow: 0 0 0 5px #fff, 0 0 0 7px #f6e7c5; }
+.brew-stage-node strong { margin-top: 2px; color: #172a3b; font-size: .82rem; line-height: 1.2; }
+.brew-stage-node small { color: #718294; font-size: .69rem; line-height: 1.2; }
+.brew-stage-node em { color: #9aa7b3; font-size: .69rem; font-style: normal; font-weight: 700; }
 .brew-stage-node.done em { color: #087c58; }
-.brew-stage-node.current em { color: #aa7400; }
-.brew-stage-connectors { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0; margin: -45px 16.666% 30px; position: relative; z-index: 0; }
-.brew-stage-connectors i { height: 3px; background: #d9e2e8; }
-.brew-stage-connectors i.done { background: #0a8259; }
-.brew-stage-buttons { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #edf1f3; padding-top: 13px; }
-.brew-stage-buttons form { margin: 0; }
-.brew-stage-buttons .button { padding: 7px 11px; font-size: .72rem; }
+.brew-stage-node.current em { color: #a56f00; }
+.brew-stage-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 -18px; border-top: 1px solid #e7eeeb; background: #f8fbfa; padding: 13px 18px 14px; }
+.brew-stage-buttons form { min-width: 0; margin: 0; }
+.brew-stage-buttons .button { width: 100%; min-height: 36px; border-radius: 999px; padding: 7px 10px; font-size: .72rem; text-align: center; }
+.brew-stage-buttons .button:disabled { cursor: default; opacity: 1; }
 .brew-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .brew-kpi-card { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid #dce6eb; border-radius: 7px; background: #fff; }
 .brew-kpi-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 1rem; }
@@ -934,9 +937,8 @@ td span {
   .brew-header-actions .button { flex: 1; }
   .brew-title-line h1 { font-size: 1.55rem; }
   .brew-kpi-grid, .brew-batch-sidebar { grid-template-columns: 1fr 1fr; }
-  .brew-stage-line { grid-template-columns: repeat(3, minmax(100px, 1fr)); overflow-x: auto; justify-items: center; padding-bottom: 6px; }
-  .brew-stage-connectors { display: none; }
-  .brew-stage-buttons { display: grid; grid-template-columns: 1fr 1fr; }
+  .brew-stage-line { grid-template-columns: repeat(3, minmax(92px, 1fr)); overflow-x: auto; padding-inline: 0; }
+  .brew-stage-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .brew-stage-buttons .button { width: 100%; }
   .brew-event-row { grid-template-columns: 10px 85px minmax(0, 1fr) 28px; }
   .brew-event-row > span:nth-of-type(2) { display: none; }
