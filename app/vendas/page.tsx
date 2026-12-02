@@ -55,6 +55,7 @@ function RegistroVenda({ venda, pagina }: { venda: Venda; pagina: number }) {
           </div>
         );
       })}
+      <Link className="sale-detail-link" href={`/vendas/${venda.id}`}>Ver detalhes da venda →</Link>
       {cancelada ? <p className="section-help">Motivo do cancelamento · {venda.motivo_cancelamento ?? "Não informado"}</p> : <CancelamentoVenda id={venda.id} pagina={pagina} />}
     </li>
   );
@@ -101,7 +102,10 @@ export default async function VendasPage({ searchParams }: {
               <h1>Vendas</h1>
               <p className="intro">Registre vendas por brassagem e acompanhe as baixas de volume e embalagens.</p>
             </div>
-            <Link className="button secondary" href="/cadastros/formatos-venda">Formatos de venda</Link>
+            <div className="page-header-actions">
+              <Link className="button secondary" href="/cadastros/formatos-venda">Formatos de venda</Link>
+              <Link className="button secondary" href="/vendas/relatorio">Painel e relatórios</Link>
+            </div>
           </header>
           {erroPerfil ? <p className="form-message error" role="alert">Não foi possível verificar seu perfil.</p> : null}
           {!erroPerfil && !perfil ? <p className="form-message error" role="alert">Seu usuário precisa de um perfil ativo para acessar as vendas.</p> : null}

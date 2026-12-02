@@ -437,6 +437,23 @@ h1 {
 .sale-formats .sale-component-list + .form-message { margin-top: 16px; }
 .sale-pagination { justify-content: flex-end; }
 
+.form-grid.sale-report-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sale-report-metrics { margin-bottom: 0; }
+.sale-report-table table { min-width: 950px; }
+.sale-report-table th { white-space: nowrap; }
+.sale-report-table td a,
+.sale-detail-link { color: #087c58; font-weight: 750; }
+.sale-detail-link { width: fit-content; }
+.sale-report .sale-component-list { margin-top: 12px; }
+
+@media (max-width: 840px) {
+  .form-grid.sale-report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .form-grid.sale-report-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 480px) {
   .sale-format-link { grid-template-columns: minmax(0, 1fr) auto auto; }
   .sale-format-link strong { grid-column: 1 / -1; }
