@@ -72,6 +72,12 @@ export default async function CadastrosPage() {
             <p className="card-text">Categorias e grupos usados como referência dos códigos de item.</p>
             <span className="card-link">Gerenciar grupos →</span>
           </Link>
+          <Link className="dark-card link-card" href="/cadastros/formatos-venda">
+            <p className="card-label">Vendas</p>
+            <p className="card-title">Formatos de venda</p>
+            <p className="card-text">Defina o volume e vincule as embalagens e os rótulos de cada formato.</p>
+            <span className="card-link">Gerenciar formatos →</span>
+          </Link>
         </div>
 
         <section className="panel-card">

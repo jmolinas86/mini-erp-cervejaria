@@ -13,6 +13,7 @@ function normalizar(value: string) {
 }
 
 export function SearchableSelect({
+  id,
   name,
   options,
   placeholder = "Selecione",
@@ -20,6 +21,7 @@ export function SearchableSelect({
   required = false,
   defaultValue = "",
 }: {
+  id?: string;
   name: string;
   options: SearchableSelectOption[];
   placeholder?: string;
@@ -51,7 +53,7 @@ export function SearchableSelect({
         placeholder={searchPlaceholder}
         aria-label={searchPlaceholder}
       />
-      <select name={name} required={required} value={valor} onChange={(event) => setValor(event.target.value)}>
+      <select id={id} name={name} required={required} value={valor} onChange={(event) => setValor(event.target.value)}>
         <option value="" disabled>{placeholder}</option>
         {opcoesExibidas.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
       </select>
