@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PwaInstall } from "@/components/pwa-install";
 
 type AppShellProps = {
-  active?: "painel" | "producao" | "estoque" | "receitas" | "financeiro" | "relatorios" | "cadastros";
+  active?: "painel" | "producao" | "estoque" | "receitas" | "vendas" | "financeiro" | "relatorios" | "cadastros";
   userEmail?: string;
   contextLabel?: string;
   contextCurrent?: string;
@@ -14,6 +14,7 @@ const menu = [
   { key: "producao", href: "/brassagens", label: "Produção", icon: "♙" },
   { key: "estoque", href: "/estoque", label: "Estoque", icon: "▣" },
   { key: "receitas", href: "/receitas", label: "Receitas", icon: "▤" },
+  { key: "vendas", href: "/vendas", label: "Vendas", icon: "▧" },
   { key: "financeiro", href: "/relatorios?aba=custos", label: "Custos", icon: "$" },
   { key: "relatorios", href: "/relatorios", label: "Relatórios", icon: "▥" },
   { key: "cadastros", href: "/cadastros", label: "Cadastros", icon: "⚙" }

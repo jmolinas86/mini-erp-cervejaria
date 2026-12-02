@@ -385,7 +385,57 @@ h1 {
   margin: 8px 0;
 }
 
-.sale-formats .section-help a { color: #087c58; font-weight: 700; }
+.sale-formats .section-help a,
+.sale-prerequisites a { color: #087c58; font-weight: 700; }
+
+.sale-form {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.sale-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.sale-summary > div {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: #f4f9f6;
+}
+
+.sale-summary dt { color: var(--muted); font-size: .84rem; }
+.sale-summary dd { margin: 5px 0 0; font-weight: 750; overflow-wrap: anywhere; }
+
+.sale-item-heading,
+.sale-history-line,
+.sale-pagination,
+.sale-item-quantities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.sale-history-line {
+  border-block-start: 1px solid var(--panel-border);
+  padding-top: 9px;
+}
+
+.sale-item-quantities { justify-content: flex-start; color: var(--muted); font-size: .85rem; }
+.sale-cancellation summary { color: #a53434; }
+.sale-cancellation form { display: grid; gap: 10px; max-width: 470px; }
+.sale-cancellation .button { justify-self: start; }
+.sale-confirm-form,
+.sale-pagination,
+.sale-formats .sale-component-list + .form-message { margin-top: 16px; }
+.sale-pagination { justify-content: flex-end; }
 
 @media (max-width: 480px) {
   .sale-format-link { grid-template-columns: minmax(0, 1fr) auto auto; }
