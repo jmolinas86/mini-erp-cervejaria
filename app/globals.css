@@ -1049,6 +1049,17 @@ td span {
 .brew-finalize-form { display: grid; gap: 7px; margin-top: 2px !important; padding-top: 9px; border-top: 1px solid #e7edf0; }
 .brew-finalize-form label span { display: block; margin-bottom: 4px; color: #647689; font-size: .69rem; font-weight: 700; }
 .brew-finalize-form input { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd7de; border-radius: 5px; font: inherit; }
+.brew-volume-correction[open] > summary { background: #eef7f2; }
+.brew-volume-fields {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+.brew-volume-warning { margin: 0; padding: 9px 10px; border-radius: 5px; background: #fff5de; color: #714810; font-size: .78rem; }
+.brew-volume-confirmation { display: flex; align-items: flex-start; gap: 8px; font-size: .78rem; }
 .brew-notes-card { background: #e6f6ea; border-color: #d3eedb; }
 .brew-notes-card p { margin: 0; color: #506b62; font-size: .75rem; line-height: 1.45; }
 .brew-event-form { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 8px; }

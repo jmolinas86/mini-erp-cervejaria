@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -210,4 +211,37 @@ export async function finalizarBrassagem(formData: FormData) {
   }
   await supabase.from("eventos_brassagem").insert({ id_brassagem: id, etapa: "finalizada", descricao: `Brassagem finalizada com ${volumeFinal} L. Estoque baixado.`, criado_por: criadoPor });
   feedback(id, "Brassagem finalizada e estoque baixado.");
+}
+
+export async function corrigirVolumeFinal(_erro: string | null, formData: FormData): Promise<string | null> {
+  const { supabase } = await autenticado();
+  const id = texto(formData, "id_brassagem");
+  const anterior = texto(formData, "volume_anterior");
+  const novo = texto(formData, "volume_novo").replace(",", ".");
+  const motivo = texto(formData, "motivo");
+  const volumeValido = /^\d{1,9}(?:\.\d{1,3})?$/;
+
+  if (!uuid(id) || !volumeValido.test(anterior) || !volumeValido.test(novo)) {
+    return "Informe um volume final válido com até três casas decimais.";
+  }
+  if (motivo.length < 3 || motivo.length > 500) return "Informe o motivo da correção, com 3 a 500 caracteres.";
+  if (texto(formData, "confirmacao") !== "sim") return "Confirme a alteração antes de salvar.";
+
+  const { error } = await supabase.rpc("corrigir_volume_final_brassagem", {
+    p_id_brassagem: id,
+    p_volume_anterior: anterior,
+    p_volume_novo: novo,
+    p_motivo: motivo,
+  });
+  if (error) {
+    if (["22023", "P0001", "P0002", "42501"].includes(error.code)) return error.message;
+    return "Não foi possível corrigir o volume final. Atualize a página e tente novamente.";
+  }
+
+  revalidatePath(`/brassagens/${id}`);
+  revalidatePath("/brassagens");
+  revalidatePath("/");
+  revalidatePath("/relatorios");
+  revalidatePath("/vendas");
+  feedback(id, "Volume final corrigido e registrado no histórico.");
 }

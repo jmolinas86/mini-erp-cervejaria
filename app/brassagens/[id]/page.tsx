@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { createClient } from "@/lib/supabase/server";
 import { alterarEtapa, finalizarBrassagem, registrarEvento } from "../actions";
+import { CorrigirVolumeFinal } from "../corrigir-volume-final";
 import { ConfirmarConsumo } from "../confirmar-consumo";
 import { ImprimirRelatorio } from "../imprimir-relatorio";
 
@@ -107,6 +108,7 @@ export default async function BrassagemDetalhe({ params, searchParams }: { param
   const atualIndex = etapas.findIndex((etapa) => etapa.id === registro.etapa_atual);
   const volumePrevisto = numero(registro.volume_previsto_litros);
   const volumeReal = registro.volume_final_litros === null ? null : numero(registro.volume_final_litros);
+  const volumeRealLabel = volumeReal === null ? "—" : `${volumeReal.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} L`;
   const perdaLitros = volumeReal === null ? null : Math.max(volumePrevisto - volumeReal, 0);
   const perdaPercentual = perdaLitros === null || volumePrevisto <= 0 ? null : (perdaLitros / volumePrevisto) * 100;
   const duracaoDias = registro.iniciada_em ? Math.max(1, Math.ceil(((registro.finalizada_em ? new Date(registro.finalizada_em).getTime() : Date.now()) - new Date(registro.iniciada_em).getTime()) / 86400000)) : 0;
@@ -136,7 +138,7 @@ export default async function BrassagemDetalhe({ params, searchParams }: { param
         {!encerrada ? <div className="brew-stage-buttons" aria-label="Alterar etapa da produção">{etapas.map((etapa) => { const atual = etapa.id === registro.etapa_atual; return <form action={alterarEtapa} key={etapa.id}><input type="hidden" name="id_brassagem" value={id} /><input type="hidden" name="etapa" value={etapa.id} /><button className={`button ${atual ? "primary" : "secondary"}`} type="submit" disabled={atual} aria-current={atual ? "step" : undefined}>{etapa.label}{atual ? " · atual" : ""}</button></form>; })}</div> : null}
       </section>
 
-      <section className="brew-kpi-grid"><div className="brew-kpi-card"><span className="brew-kpi-icon green">⚗</span><div><small>Volume previsto</small><strong>{decimal(volumePrevisto, 1)} L</strong></div></div><div className="brew-kpi-card"><span className="brew-kpi-icon blue">▣</span><div><small>Volume real</small><strong>{volumeReal === null ? "—" : `${decimal(volumeReal, 1)} L`}</strong></div></div><div className="brew-kpi-card"><span className="brew-kpi-icon red">▼</span><div><small>Perda</small><strong className="negative">{perdaPercentual === null ? "—" : `${decimal(perdaPercentual, 1)}%`}</strong></div></div><div className="brew-kpi-card"><span className="brew-kpi-icon gray">◷</span><div><small>Duração</small><strong>{duracaoDias ? `${duracaoDias} dia${duracaoDias === 1 ? "" : "s"}` : "—"}</strong></div></div></section>
+      <section className="brew-kpi-grid"><div className="brew-kpi-card"><span className="brew-kpi-icon green">⚗</span><div><small>Volume previsto</small><strong>{decimal(volumePrevisto, 1)} L</strong></div></div><div className="brew-kpi-card"><span className="brew-kpi-icon blue">▣</span><div><small>Volume real</small><strong>{volumeRealLabel}</strong></div></div><div className="brew-kpi-card"><span className="brew-kpi-icon red">▼</span><div><small>Perda</small><strong className="negative">{perdaPercentual === null ? "—" : `${decimal(perdaPercentual, 1)}%`}</strong></div></div><div className="brew-kpi-card"><span className="brew-kpi-icon gray">◷</span><div><small>Duração</small><strong>{duracaoDias ? `${duracaoDias} dia${duracaoDias === 1 ? "" : "s"}` : "—"}</strong></div></div></section>
 
       <section className="brew-card brew-recipe-card"><div className="brew-card-heading"><h2>▤ &nbsp; Receita utilizada</h2><Link href={`/receitas?receita=${versaoRegistro?.id_receita ?? ""}&versao=${registro.id_versao_receita}`}>Ver receita ↗</Link></div><div className="brew-recipe-info"><strong>{(receita as Receita | null)?.nome ?? "—"}</strong><span>{(receita as Receita | null)?.estilo ?? "—"}</span><i>|</i><span>OG: {versaoRegistro?.og_previsto ? decimal(versaoRegistro.og_previsto, 3) : "—"}</span><i>|</i><span>FG: {versaoRegistro?.fg_previsto ? decimal(versaoRegistro.fg_previsto, 3) : "—"}</span><i>|</i><span>ABV: {versaoRegistro?.abv_previsto ? `${decimal(versaoRegistro.abv_previsto, 1)}%` : "—"}</span><i>|</i><span>IBU: {versaoRegistro?.ibu_previsto ? decimal(versaoRegistro.ibu_previsto, 0) : "—"}</span></div></section>
 
@@ -147,7 +149,28 @@ export default async function BrassagemDetalhe({ params, searchParams }: { param
     </div>
 
     <aside className="brew-batch-sidebar"><section className="brew-card brew-cost-card"><div className="brew-card-heading"><h2>▤ &nbsp; Custo da brassagem</h2></div><div className="brew-cost-line"><span>Custo previsto (insumos)</span><strong>{moeda(custoPrevistoInsumos)}</strong></div><div className="brew-cost-line"><span>Custo real (insumos)</span><strong className={custoRealInsumos > custoPrevistoInsumos ? "negative" : ""}>{registro.status === "rascunho" ? "—" : moeda(custoRealInsumos)}</strong></div><div className="brew-cost-diff"><span>Diferença</span><strong>{diferencaCusto === null ? "—" : `${diferencaCusto > 0 ? "+" : ""}${decimal(diferencaCusto, 1)}%`}</strong></div><hr /><div className="brew-cost-per-liter"><span>Custo por litro (real)</span><strong>{custoPorLitro === null ? "—" : `${moeda(custoPorLitro)} / L`}</strong></div><div className="brew-cost-detail"><span>Embalagens (estimado)</span><strong>{custoEmbalagens ? moeda(custoEmbalagens) : "—"}</strong></div><div className="brew-cost-detail"><span>Utilidades</span><strong>{custoUtilidades ? moeda(custoUtilidades) : "—"}</strong></div><div className="brew-cost-detail"><span>Perdas e descarte</span><strong>{perdaLitros === null ? "—" : `${decimal(perdaLitros, 1)} L`}</strong></div><div className="brew-cost-total"><span>Custo total {registro.status === "finalizada" ? "real" : "estimado"}</span><strong>{moeda(registro.status === "finalizada" ? custoTotalReal : custoTotalPrevisto)}</strong>{volumeReal === null ? null : <small>(com volume final)</small>}</div></section>
-      <section className="brew-card brew-actions-card"><div className="brew-card-heading"><h2>⚡ &nbsp; Ações</h2></div><Link className="brew-action-button primary" href="#registrar-evento">＋ &nbsp; Registrar perda</Link>{!encerrada && proximaEtapa(registro.etapa_atual) ? <form action={alterarEtapa}><input type="hidden" name="id_brassagem" value={id} /><input type="hidden" name="etapa" value={proximaEtapa(registro.etapa_atual)?.id} /><button className="brew-action-button" type="submit">▶ &nbsp; Finalizar etapa</button></form> : null}<Link className="brew-action-button" href="#eventos">▤ &nbsp; Ver relatório de eventos</Link>{!encerrada ? <form className="brew-finalize-form" action={finalizarBrassagem}><input type="hidden" name="id_brassagem" value={id} /><label><span>Volume final (L)</span><input name="volume_final_litros" type="number" min="0" step="0.001" required placeholder="18,5" /></label><button className="brew-action-button primary" type="submit">✓ &nbsp; Finalizar brassagem</button></form> : null}</section>
+      <section className="brew-card brew-actions-card">
+        <div className="brew-card-heading"><h2>⚡ &nbsp; Ações</h2></div>
+        <Link className="brew-action-button primary" href="#registrar-evento">＋ &nbsp; Registrar perda</Link>
+        {!encerrada && proximaEtapa(registro.etapa_atual) ? (
+          <form action={alterarEtapa}>
+            <input type="hidden" name="id_brassagem" value={id} />
+            <input type="hidden" name="etapa" value={proximaEtapa(registro.etapa_atual)?.id} />
+            <button className="brew-action-button" type="submit">▶ &nbsp; Finalizar etapa</button>
+          </form>
+        ) : null}
+        <Link className="brew-action-button" href="#eventos">▤ &nbsp; Ver relatório de eventos</Link>
+        {!encerrada ? (
+          <form className="brew-finalize-form" action={finalizarBrassagem}>
+            <input type="hidden" name="id_brassagem" value={id} />
+            <label><span>Volume final (L)</span><input name="volume_final_litros" type="number" min="0" step="0.001" required placeholder="18,5" /></label>
+            <button className="brew-action-button primary" type="submit">✓ &nbsp; Finalizar brassagem</button>
+          </form>
+        ) : null}
+        {registro.status === "finalizada" && volumeReal !== null ? (
+          <CorrigirVolumeFinal key={volumeReal} idBrassagem={id} volume={volumeReal} />
+        ) : null}
+      </section>
       <section className="brew-card brew-notes-card"><div className="brew-card-heading"><h2>▣ &nbsp; Observações</h2><span>Editar</span></div><p>{registro.observacoes ?? "Nenhuma observação registrada."}</p></section></aside>
     </div>
   </section></main></AppShell>;
