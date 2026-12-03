@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon";
 import Link from "next/link";
 import { PwaInstall } from "@/components/pwa-install";
 
@@ -10,14 +11,14 @@ type AppShellProps = {
 };
 
 const menu = [
-  { key: "painel", href: "/", label: "Painel", icon: "▦" },
-  { key: "producao", href: "/brassagens", label: "Produção", icon: "♙" },
-  { key: "estoque", href: "/estoque", label: "Estoque", icon: "▣" },
-  { key: "receitas", href: "/receitas", label: "Receitas", icon: "▤" },
-  { key: "vendas", href: "/vendas", label: "Vendas", icon: "▧" },
-  { key: "financeiro", href: "/relatorios?aba=custos", label: "Custos", icon: "$" },
-  { key: "relatorios", href: "/relatorios", label: "Relatórios", icon: "▥" },
-  { key: "cadastros", href: "/cadastros", label: "Cadastros", icon: "⚙" }
+  { key: "painel", href: "/", label: "Painel", icon: "dashboard" },
+  { key: "producao", href: "/brassagens", label: "Produção", icon: "flask" },
+  { key: "estoque", href: "/estoque", label: "Estoque", icon: "box" },
+  { key: "receitas", href: "/receitas", label: "Receitas", icon: "document" },
+  { key: "vendas", href: "/vendas", label: "Vendas", icon: "cart" },
+  { key: "financeiro", href: "/relatorios?aba=custos", label: "Custos", icon: "costs" },
+  { key: "relatorios", href: "/relatorios", label: "Relatórios", icon: "chart" },
+  { key: "cadastros", href: "/cadastros", label: "Cadastros", icon: "settings" }
 ] as const;
 
 function iniciais(email?: string) {
@@ -37,20 +38,17 @@ export function AppShell({ active, userEmail, contextLabel = "Minha Cervejaria",
         <nav className="sidebar-nav" aria-label="Navegação principal">
           {menu.map((item) => (
             <Link className={`sidebar-link ${active === item.key ? "active" : ""}`} href={item.href} key={item.key} aria-current={active === item.key ? "page" : undefined}>
-              <span className="sidebar-icon" aria-hidden="true">{item.icon}</span>
+              <span className="sidebar-icon" aria-hidden="true"><Icon name={item.icon} /></span>
               <span>{item.label}</span>
             </Link>
           ))}
         </nav>
-
-        <div className="sidebar-tip"><strong>Cerveja boa começa com organização.</strong><span>Cadastros, estoque e produção em um só lugar.</span></div>
-        <div className="sidebar-footer"><span>⚙</span> Configurações <span>?</span> Ajuda</div>
       </aside>
 
       <div className="app-main">
         <header className="app-topbar">
-          <div className="topbar-context"><span className="mobile-menu" aria-hidden="true">☰</span><span>{contextLabel}</span><span className="topbar-separator">/</span><span className="topbar-muted">{contextCurrent}</span></div>
-          <div className="topbar-user"><PwaInstall /><span className="notification" aria-hidden="true">♧</span><span className="avatar">{iniciais(userEmail)}</span><span><strong>{userEmail ?? "Cervejeiro"}</strong><small>Cervejaria Caseira</small></span><span aria-hidden="true">⌄</span></div>
+          <div className="topbar-context"><span>{contextLabel}</span><span className="topbar-separator">/</span><span className="topbar-muted">{contextCurrent}</span></div>
+          <div className="topbar-user"><PwaInstall /><span className="avatar">{iniciais(userEmail)}</span><span className="topbar-user-label"><strong>{userEmail ?? "Cervejeiro"}</strong><small>Cervejaria Caseira</small></span></div>
         </header>
         <div className="app-content">{children}</div>
       </div>

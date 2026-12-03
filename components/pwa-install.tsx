@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icon";
 import { useEffect, useState } from "react";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -27,5 +28,5 @@ export function PwaInstall() {
     setInstallEvent(null);
   }
 
-  return <button className="pwa-install-button" type="button" onClick={instalar}>＋ Instalar no celular</button>;
+  return <button className="button secondary compact pwa-install-button" type="button" onClick={instalar}><Icon name="phone" /> Instalar no celular</button>;
 }

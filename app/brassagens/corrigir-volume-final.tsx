@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icon";
 import { useActionState, useState } from "react";
 import { corrigirVolumeFinal } from "./actions";
 
@@ -13,7 +14,7 @@ export function CorrigirVolumeFinal({ idBrassagem, volume }: { idBrassagem: stri
 
   return (
     <details className="brew-volume-correction">
-      <summary className="brew-action-button">Editar volume final</summary>
+      <summary className="button secondary brew-action-button"><Icon name="edit" /> Editar volume final</summary>
       <form action={executar} aria-describedby="aviso-volume-final">
         <fieldset className="brew-volume-fields" disabled={pendente}>
           <input type="hidden" name="id_brassagem" value={idBrassagem} />
@@ -42,7 +43,7 @@ export function CorrigirVolumeFinal({ idBrassagem, volume }: { idBrassagem: stri
             <span>Confirmo a alteração do volume final.</span>
           </label>
           {erro ? <p className="form-message error" role="alert">{erro}</p> : null}
-          <button type="submit" className="brew-action-button primary">{pendente ? "Salvando…" : "Salvar correção"}</button>
+          <button type="submit" className="button primary brew-action-button">{pendente ? "Salvando…" : "Salvar correção"}</button>
         </fieldset>
       </form>
     </details>

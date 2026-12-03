@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -77,7 +78,7 @@ export default async function FormatosVendaPage({
             </div>
             <div className="page-header-actions">
               <Link className="button secondary" href="/cadastros">Voltar aos cadastros</Link>
-              {podeGerenciar && !criar ? <Link className="button primary" href={`${caminho}?novo=1#formato`}>＋ Novo formato</Link> : null}
+              {podeGerenciar && !criar ? <Link className="button primary" href={`${caminho}?novo=1#formato`}><Icon name="plus" /> Novo formato</Link> : null}
             </div>
           </header>
 
@@ -176,7 +177,7 @@ export default async function FormatosVendaPage({
                   ) : (
                     <p className="section-help">
                       {embalagens.length ? "Todos os itens de embalagem ativos já estão vinculados. " : "Ainda não há itens de embalagem ativos. "}
-                      <Link href="/cadastros/itens">Abrir cadastro de itens →</Link>
+                      <Link href="/cadastros/itens">Abrir cadastro de itens <Icon name="arrowRight" /></Link>
                     </p>
                   )}
                 </>
@@ -194,7 +195,7 @@ export default async function FormatosVendaPage({
                       <strong>{item.nome}</strong>
                       <span>{volumeFormatado(item.volume_ml)}</span>
                       <span className={`table-pill ${item.ativo ? "ok" : "inativo"}`}>{item.ativo ? "Ativo" : "Inativo"}</span>
-                      <span aria-hidden="true">›</span>
+                      <span aria-hidden="true"><Icon name="chevron" /></span>
                     </Link>
                   </li>
                 ))}

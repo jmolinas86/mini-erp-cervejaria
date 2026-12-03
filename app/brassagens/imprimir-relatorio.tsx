@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/icon";
+
 export function ImprimirRelatorio() {
-  return <button className="button secondary" type="button" onClick={() => window.print()}>▤ &nbsp; Gerar relatório</button>;
+  return <button className="button secondary" type="button" onClick={() => window.print()}><Icon name="print" /> Gerar relatório</button>;
 }

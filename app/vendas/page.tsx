@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -55,7 +56,7 @@ function RegistroVenda({ venda, pagina }: { venda: Venda; pagina: number }) {
           </div>
         );
       })}
-      <Link className="sale-detail-link" href={`/vendas/${venda.id}`}>Ver detalhes da venda →</Link>
+      <Link className="sale-detail-link" href={`/vendas/${venda.id}`}>Ver detalhes da venda <Icon name="arrowRight" /></Link>
       {cancelada ? <p className="section-help">Motivo do cancelamento · {venda.motivo_cancelamento ?? "Não informado"}</p> : <CancelamentoVenda id={venda.id} pagina={pagina} />}
     </li>
   );
@@ -103,8 +104,8 @@ export default async function VendasPage({ searchParams }: {
               <p className="intro">Registre vendas por brassagem e acompanhe as baixas de volume e embalagens.</p>
             </div>
             <div className="page-header-actions">
-              <Link className="button secondary" href="/cadastros/formatos-venda">Formatos de venda</Link>
-              <Link className="button secondary" href="/vendas/relatorio">Painel e relatórios</Link>
+              <Link className="button secondary" href="/cadastros/formatos-venda"><Icon name="settings" /> Formatos de venda</Link>
+              <Link className="button secondary" href="/vendas/relatorio"><Icon name="chart" /> Painel e relatórios</Link>
             </div>
           </header>
           {erroPerfil ? <p className="form-message error" role="alert">Não foi possível verificar seu perfil.</p> : null}
@@ -135,9 +136,9 @@ export default async function VendasPage({ searchParams }: {
               ) : null}
               {pagina > 1 || pagina < paginas ? (
                 <nav className="sale-pagination" aria-label="Páginas do histórico">
-                  {pagina > 1 ? <Link className="button secondary" href={`/vendas?pagina=${pagina - 1}#historico-vendas`}>← Anterior</Link> : null}
+                  {pagina > 1 ? <Link className="button secondary" href={`/vendas?pagina=${pagina - 1}#historico-vendas`}><Icon name="arrowLeft" /> Anterior</Link> : null}
                   <span>Página {pagina}</span>
-                  {pagina < paginas ? <Link className="button secondary" href={`/vendas?pagina=${pagina + 1}#historico-vendas`}>Próxima →</Link> : null}
+                  {pagina < paginas ? <Link className="button secondary" href={`/vendas?pagina=${pagina + 1}#historico-vendas`}>Próxima <Icon name="arrowRight" /></Link> : null}
                 </nav>
               ) : null}
             </section>

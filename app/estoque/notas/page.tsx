@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -119,7 +120,7 @@ export default async function NotasEntradaPage({
               <h1>Notas de entrada</h1>
               <p className="intro">Importe o XML autorizado e confira os dados antes de alterar o estoque.</p>
             </div>
-            <Link className="button secondary" href="/estoque">← Voltar ao estoque</Link>
+            <Link className="button secondary" href="/estoque"><Icon name="arrowLeft" /> Voltar ao estoque</Link>
           </div>
 
           {params.error ? <p className="form-message error">{params.error}</p> : null}
@@ -166,7 +167,7 @@ export default async function NotasEntradaPage({
               return (
                 <details className={`invoice-row ${aberta ? "selected" : ""}`} key={nota.id} open={aberta}>
                   <summary>
-                    <span className="invoice-document-icon" aria-hidden="true">▤</span>
+                    <span className="invoice-document-icon" aria-hidden="true"><Icon name="document" /></span>
                     <span className="invoice-main-data">
                       <strong>{nota.fornecedor_razao_social ? decodificarEntidadesXmlBasicas(nota.fornecedor_razao_social) : "Fornecedor não informado"}</strong>
                       <small>CNPJ {cnpj(nota.fornecedor_cnpj)} · NF {nota.numero_documento ?? "—"} / Série {nota.serie_documento ?? "—"}</small>
@@ -175,7 +176,7 @@ export default async function NotasEntradaPage({
                     <span><small>Itens vinculados</small><strong>{vinculados} de {itensNota.length}</strong></span>
                     <span><small>Valor total</small><strong>{moeda(nota.valor_total)}</strong></span>
                     <span className={`invoice-status ${nota.status}`}>{rotuloStatus(nota.status)}</span>
-                    <span className="invoice-chevron" aria-hidden="true">⌄</span>
+                    <span className="invoice-chevron" aria-hidden="true"><Icon name="chevronDown" /></span>
                   </summary>
                   <div className="invoice-row-details">
                     <div className="invoice-file-meta">
@@ -185,7 +186,7 @@ export default async function NotasEntradaPage({
                       {nota.status === "revertida" ? <span><strong>Estornado em</strong>{data(nota.revertida_em)}</span> : null}
                       <span><strong>Chave de acesso</strong><code>{nota.chave_acesso ?? "—"}</code></span>
                       <div className="invoice-note-actions">
-                        <Link className="button primary" href={`/estoque/notas/${nota.id}`}>{nota.status === "em_conferencia" || nota.status === "rascunho" ? "Conferir nota" : "Consultar histórico"} →</Link>
+                        <Link className="button primary" href={`/estoque/notas/${nota.id}`}>{nota.status === "em_conferencia" || nota.status === "rascunho" ? "Conferir nota" : "Consultar histórico"} <Icon name="arrowRight" /></Link>
                         {nota.status === "rascunho" || nota.status === "em_conferencia" ? (
                           <InvoiceDeleteButton
                             id={nota.id}
@@ -211,7 +212,7 @@ export default async function NotasEntradaPage({
                   </div>
                 </details>
               );
-            })}</div> : <div className="invoice-empty"><span aria-hidden="true">▤</span><strong>Nenhuma nota importada</strong><p>Selecione acima o primeiro XML autorizado para iniciar a conferência.</p></div>}
+            })}</div> : <div className="invoice-empty"><span aria-hidden="true"><Icon name="document" /></span><strong>Nenhuma nota importada</strong><p>Selecione acima o primeiro XML autorizado para iniciar a conferência.</p></div>}
           </section>
         </section>
       </main>

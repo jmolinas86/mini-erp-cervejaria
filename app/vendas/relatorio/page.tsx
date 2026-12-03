@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -62,7 +63,7 @@ export default async function RelatorioVendasPage({ searchParams }: {
             <div><h1>Relatório de vendas</h1><p className="intro">Acompanhe faturamento, custos e margem por período, brassagem e formato.</p></div>
             <div className="page-header-actions">
               <Link className="button secondary" href="/vendas">Voltar às vendas</Link>
-              {relatorio?.totais.registros ? <a className="button primary" href={urlRelatorio(`${caminho}/exportar`, filtros)}>↓ Exportar CSV</a> : null}
+              {relatorio?.totais.registros ? <a className="button primary" href={urlRelatorio(`${caminho}/exportar`, filtros)}><Icon name="download" /> Exportar CSV</a> : null}
             </div>
           </header>
           {erroPerfil ? <p className="form-message error" role="alert">Não foi possível verificar seu perfil.</p> : null}
@@ -124,9 +125,9 @@ export default async function RelatorioVendasPage({ searchParams }: {
                 ) : <p className="section-help">{pagina > 1 ? "Nenhum registro nesta página." : "Nenhuma venda para os filtros selecionados."}</p>}
                 {pagina > 1 || pagina < paginas ? (
                   <nav className="sale-pagination" aria-label="Páginas do relatório">
-                    {pagina > 1 ? <Link className="button secondary" href={`${urlRelatorio(caminho, filtros, Math.min(pagina - 1, paginas))}#resultado-vendas`}>← Anterior</Link> : null}
+                    {pagina > 1 ? <Link className="button secondary" href={`${urlRelatorio(caminho, filtros, Math.min(pagina - 1, paginas))}#resultado-vendas`}><Icon name="arrowLeft" /> Anterior</Link> : null}
                     <span>Página {pagina}</span>
-                    {pagina < paginas ? <Link className="button secondary" href={`${urlRelatorio(caminho, filtros, pagina + 1)}#resultado-vendas`}>Próxima →</Link> : null}
+                    {pagina < paginas ? <Link className="button secondary" href={`${urlRelatorio(caminho, filtros, pagina + 1)}#resultado-vendas`}>Próxima <Icon name="arrowRight" /></Link> : null}
                   </nav>
                 ) : null}
               </section>

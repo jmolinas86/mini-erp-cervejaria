@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -46,37 +47,37 @@ export default async function CadastrosPage() {
             <p className="card-label">Integração</p>
             <p className="card-title">Brewfather</p>
             <p className="card-text">Importe seu inventário de maltes, lúpulos, leveduras, sais e outros insumos.</p>
-            <span className="card-link">Abrir importador →</span>
+            <span className="card-link">Abrir importador <Icon name="arrowRight" /></span>
           </Link>
           <Link className="dark-card link-card" href="/cadastros/itens">
             <p className="card-label">Catálogo</p>
             <p className="card-title">{totalItens ?? 0} itens</p>
             <p className="card-text">Insumos, embalagens e produtos acabados com unidade e estoque mínimo.</p>
-            <span className="card-link">Gerenciar itens →</span>
+            <span className="card-link">Gerenciar itens <Icon name="arrowRight" /></span>
           </Link>
           <Link className="dark-card link-card" href="/cadastros/fornecedores">
             <p className="card-label">Compras</p>
             <p className="card-title">{totalFornecedores ?? 0} fornecedores</p>
             <p className="card-text">Contatos simples para registrar a origem dos lotes e acompanhar custos.</p>
-            <span className="card-link">Gerenciar fornecedores →</span>
+            <span className="card-link">Gerenciar fornecedores <Icon name="arrowRight" /></span>
           </Link>
           <Link className="dark-card link-card" href="/cadastros/unidades">
             <p className="card-label">Unidades</p>
             <p className="card-title">{totalUnidades ?? 0} disponíveis</p>
             <p className="card-text">Unidades padrão do ERP, prontas para uso nos itens e receitas.</p>
-            <span className="card-link">Ver conversões →</span>
+            <span className="card-link">Ver conversões <Icon name="arrowRight" /></span>
           </Link>
           <Link className="dark-card link-card" href="/cadastros/grupos">
             <p className="card-label">Classificação</p>
             <p className="card-title">{totalGrupos ?? 0} grupos</p>
             <p className="card-text">Categorias e grupos usados como referência dos códigos de item.</p>
-            <span className="card-link">Gerenciar grupos →</span>
+            <span className="card-link">Gerenciar grupos <Icon name="arrowRight" /></span>
           </Link>
           <Link className="dark-card link-card" href="/cadastros/formatos-venda">
             <p className="card-label">Vendas</p>
             <p className="card-title">Formatos de venda</p>
             <p className="card-text">Defina o volume e vincule as embalagens e os rótulos de cada formato.</p>
-            <span className="card-link">Gerenciar formatos →</span>
+            <span className="card-link">Gerenciar formatos <Icon name="arrowRight" /></span>
           </Link>
         </div>
 

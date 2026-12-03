@@ -1,3 +1,4 @@
+import { Icon } from "@/components/icon";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -220,7 +221,7 @@ export default async function ConferenciaNotaPage({
             </div>
             <div className="invoice-conference-header-actions">
               <span className={`invoice-ready-state ${revertida ? "reverted" : confirmada || pronto ? "ready" : "pending"}`}>{revertida ? "↶ Entrada estornada" : confirmada ? "✓ Entrada confirmada" : pronto ? "✓ Pronta para confirmar" : `${resolvidos} de ${linhas.length} itens resolvidos`}</span>
-              <Link className="button secondary" href="/estoque/notas">← Voltar às notas</Link>
+              <Link className="button secondary" href="/estoque/notas"><Icon name="arrowLeft" /> Voltar às notas</Link>
             </div>
           </div>
 
@@ -247,7 +248,7 @@ export default async function ConferenciaNotaPage({
 
           <section className={`invoice-supplier-card ${nota.id_fornecedor ? "resolved" : "pending"}`}>
             <div className="invoice-supplier-heading">
-              <span aria-hidden="true">♙</span>
+              <span aria-hidden="true"><Icon name="box" /></span>
               <div><p className="eyebrow">Fornecedor</p><h2>{nomeEmitente}</h2><small>CNPJ {cnpj(nota.fornecedor_cnpj)}</small></div>
               <b>{nota.id_fornecedor ? `Vinculado: ${fornecedorAtual?.nome ?? "Fornecedor"}` : "Vínculo pendente"}</b>
             </div>
@@ -258,7 +259,7 @@ export default async function ConferenciaNotaPage({
                 <button className="button secondary" type="submit">Vincular fornecedor</button>
               </form>
               <span>ou</span>
-              <form action={criarFornecedorDaNota}><input type="hidden" name="id_nota" value={nota.id} /><button className="button primary" type="submit">＋ Cadastrar usando o XML</button></form>
+              <form action={criarFornecedorDaNota}><input type="hidden" name="id_nota" value={nota.id} /><button className="button primary" type="submit"><Icon name="plus" /> Cadastrar usando o XML</button></form>
             </div> : null}
           </section>
 
@@ -295,7 +296,7 @@ export default async function ConferenciaNotaPage({
                   fatorAtual={n(linha.fator_conversao) || 1}
                   ignoradoAtual={linha.ignorado}
                 />
-                <div className="invoice-new-item-callout"><span>Não encontrou o produto?</span><Link href={`/estoque/notas/${nota.id}?novo_item=${linha.id}#item-nota-${linha.id}`}>＋ Cadastrar novo item</Link></div>
+                <div className="invoice-new-item-callout"><span>Não encontrou o produto?</span><Link href={`/estoque/notas/${nota.id}?novo_item=${linha.id}#item-nota-${linha.id}`}><Icon name="plus" /> Cadastrar novo item</Link></div>
               </div> : null}
             </article>;
           })}</div>
@@ -322,13 +323,13 @@ export default async function ConferenciaNotaPage({
           </section> : null}
 
           {revertida ? <section className="invoice-phase4-card reverted">
-            <span aria-hidden="true">↶</span>
+            <span aria-hidden="true"><Icon name="undo" /></span>
             <div><h2>Entrada estornada</h2><p>{movimentosRevertidos} {movimentosRevertidos === 1 ? "movimentação inversa foi registrada" : "movimentações inversas foram registradas"} em {dataHora(nota.revertida_em)}. Motivo: {nota.motivo_cancelamento ?? "Não informado"}</p></div>
-            <Link className="button secondary" href="/estoque">Consultar estoque →</Link>
+            <Link className="button secondary" href="/estoque">Consultar estoque <Icon name="arrowRight" /></Link>
           </section> : confirmada ? <section className="invoice-phase4-card confirmed invoice-phase5-card">
             <span aria-hidden="true">✓</span>
             <div><h2>Entrada confirmada</h2><p>{movimentosConfirmados} {movimentosConfirmados === 1 ? "movimentação foi registrada" : "movimentações foram registradas"}. Os lotes já estão disponíveis no estoque.</p></div>
-            <div className="invoice-phase5-actions"><Link className="button primary" href="/estoque">Ver estoque →</Link><InvoiceReversalForm idNota={nota.id} numeroNota={nota.numero_documento} /></div>
+            <div className="invoice-phase5-actions"><Link className="button primary" href="/estoque">Ver estoque <Icon name="arrowRight" /></Link><InvoiceReversalForm idNota={nota.id} numeroNota={nota.numero_documento} /></div>
           </section> : pronto ? (
             <InvoiceConfirmationForm idNota={nota.id} numeroNota={nota.numero_documento} linhas={linhasConfirmacao} />
           ) : <section className="invoice-phase4-card locked">
@@ -345,7 +346,7 @@ export default async function ConferenciaNotaPage({
           const custoSugerido = quantidadeConvertida > 0 ? n(linhaNovoItem.valor_liquido) / quantidadeConvertida : 0;
           const grupoSugerido = inferirGrupo(linhaNovoItem.descricao_produto);
           return <div className="item-modal-backdrop"><section className="item-edit-modal invoice-create-item-modal" role="dialog" aria-modal="true" aria-labelledby="criar-item-nota-titulo">
-            <div className="item-modal-header"><div><p className="eyebrow">Conferência da nota</p><h2 id="criar-item-nota-titulo">Cadastrar item do XML</h2><p className="intro">Revise os dados sugeridos antes de criar o item.</p></div><Link className="item-modal-close" href={`/estoque/notas/${nota.id}#item-nota-${linhaNovoItem.id}`} aria-label="Fechar cadastro">×</Link></div>
+            <div className="item-modal-header"><div><p className="eyebrow">Conferência da nota</p><h2 id="criar-item-nota-titulo">Cadastrar item do XML</h2><p className="intro">Revise os dados sugeridos antes de criar o item.</p></div><Link className="item-modal-close" href={`/estoque/notas/${nota.id}#item-nota-${linhaNovoItem.id}`} aria-label="Fechar cadastro"><Icon name="close" /></Link></div>
             <form className="form-grid" action={criarItemDaNota}>
               <input type="hidden" name="id_nota" value={nota.id} /><input type="hidden" name="id_item_nota" value={linhaNovoItem.id} /><input type="hidden" name="numero_nota" value={nota.numero_documento ?? ""} />
               <label className="form-field form-field-wide"><span>Nome *</span><input name="nome" defaultValue={decodificarEntidadesXmlBasicas(linhaNovoItem.descricao_produto)} required autoFocus /></label>

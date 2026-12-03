@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/icon";
 import { reverterEntradaNota } from "@/app/estoque/notas/[id]/actions";
 import type { FormEvent } from "react";
 import { useState } from "react";
@@ -27,7 +28,7 @@ export function InvoiceReversalForm({ idNota, numeroNota }: { idNota: string; nu
   return (
     <>
       <button className="button secondary invoice-reversal-open" type="button" onClick={() => setAberto(true)}>
-        ↶ Estornar entrada
+        <Icon name="undo" /> Estornar entrada
       </button>
 
       {aberto ? (
@@ -41,7 +42,7 @@ export function InvoiceReversalForm({ idNota, numeroNota }: { idNota: string; nu
                 <h2 id="estornar-nota-titulo">Estornar entrada da NF {numeroNota ?? "—"}</h2>
                 <p className="intro">O lançamento original será mantido e novas movimentações inversas serão registradas.</p>
               </div>
-              <button className="item-modal-close" type="button" aria-label="Fechar estorno" onClick={() => setAberto(false)}>×</button>
+              <button className="item-modal-close" type="button" aria-label="Fechar estorno" onClick={() => setAberto(false)}><Icon name="close" /></button>
             </div>
 
             <div className="invoice-reversal-warning">
